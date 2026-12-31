@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TiME - تايم للدردشة الصوتية والنصية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Tajawal -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { font-family: 'Tajawal', sans-serif; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #1e293b; margin: 0; padding: 0; overflow: hidden; }
+        #appShell {
+            width: 100%;
+            max-width: 480px;
+            height: 100dvh;
+            margin: 0 auto;
+            background: #f4f6f8;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.45);
+        }
+        /* Classic Turquoise Lobby Theme */
+        .bg-lobby { background-color: #317da8; }
+        .text-lobby { color: #317da8; }
+        /* Royal Blue Room Theme (#1d4ed8 to #1e40af) */
+        .bg-room { background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%); }
+        .bg-room-solid { background-color: #1e40af; }
+        /* Marquee Ticker */
+        .ticker-wrap { overflow: hidden; white-space: nowrap; background: #ffffff; border-bottom: 1px solid #d9d9d9; }
+        .ticker-move { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; }
+        @keyframes marquee {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        /* Royal Card Soft Fade (Image on Left, Soft Gradient to Right) */
+        .royal-card-overlay {
+            background: linear-gradient(to right, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.72) 45%, rgba(255,255,255,0.94) 100%);
+        }
+        /* Top Ribbon Badge */
+        .ribbon-badge {
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .chat-row { border-bottom: 1px solid #e2e8f0; }
+        .action-banner {
+            background: #fff8dc;
+            border-top: 1px solid #f0e2a0;
+            border-bottom: 1px solid #f0e2a0;
+            color: #3d3315;
+        }
+        /* 4K Viewer Spinner */
+        @keyframes camSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .cam-spinner {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #1d4ed8;
+            animation: camSpin 0.85s linear infinite;
+        }
+        /* Animated Stickers / Emojis */
+        @keyframes stickerBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-4px) scale(1.12); }
+        }
+        .sticker-anim {
+            display: inline-block;
+            animation: stickerBounce 1.1s ease-in-out infinite;
+        }
+        /* Anti-screenshot / privacy shield styles for temporary photos */
+        .no-select-protect {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+        }
+        /* Pink Camera Badge for active 4K streamers */
+        .pink-cam-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #ec4899, #db2777);
+            color: #ffffff;
+            font-size: 9px;
+            width: 19px;
+            height: 15px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(219, 39, 119, 0.4);
+            flex-shrink: 0;
+        }
+        /* Slide-over Royal Users Drawer (Left to Right) */
+        #usersDrawer { transition: opacity 0.25s ease; }
+        #usersDrawerPanel {
+            transform: translateX(-100%);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #usersDrawer.drawer-open #usersDrawerPanel {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+
+<div id="appShell">
+
+    <!-- ==================== 1. LOBBY SCREEN (TURQUOISE #317da8) ==================== -->
+    <div id="lobbyScreen" class="flex flex-col h-full w-full">
+        <header class="bg-lobby text-white h-14 px-4 flex items-center justify-between shrink-0 shadow-md">
+            <button onclick="openSettingsScreen()" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/15">
+                <i class="fa-solid fa-sliders text-lg"></i>
+            </button>
+            <div class="flex items-center gap-2 tracking-widest font-extrabold text-2xl select-none">
+                <span>Ti</span>
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full border-2 border-white text-xs"><i class="fa-solid fa-wave-square"></i></span>
+                <span>ME</span>
+            </div>
+            <button onclick="toggleLanguage()" id="langBtnTop" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full hover:bg-white/30">
+                AR
+            </button>
+        </header>
+
+        <main id="lobbyContent" class="flex-1 overflow-y-auto bg-white no-scrollbar"></main>
+
+        <div class="bg-[#e9eef2] border-t border-slate-300 h-8 px-4 flex items-center justify-between text-xs font-bold text-slate-600 shrink-0">
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-users text-[#317da8]"></i> <span id="statUsersCount">0</span> <span data-i18n="users">مستخدم</span></span>
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-comments text-[#317da8]"></i> <span id="statRoomsCount">0</span> <span data-i18n="rooms">غرفة</span></span>
+        </div>
+
+        <nav class="bg-lobby text-white h-16 grid grid-cols-5 shrink-0 shadow-inner">
+            <button onclick="switchLobbyTab('rooms')" data-tab="rooms" class="lobby-nav flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold bg-white/15">
+                <i class="fa-solid fa-house text-lg"></i>
+                <span data-i18n="tabRooms">الغرف</span>
+            </button>
+            <button onclick="switchLobbyTab('networks')" data-tab="networks" class="lobby-nav flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold opacity-80">
+                <i class="fa-solid fa-table-cells-large text-lg"></i>
+                <span data-i18n="tabNetworks">الشبكات</span>
+            </button>
+            <button onclick="switchLobbyTab('favorites')" data-tab="favorites" class="lobby-nav flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold opacity-80">
+                <i class="fa-solid fa-heart text-lg"></i>
+                <span data-i18n="tabFav">المفضلة</span>
+            </button>
+            <button onclick="switchLobbyTab('search')" data-tab="search" class="lobby-nav flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold opacity-80">
+                <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                <span data-i18n="tabSearch">بحث</span>
+            </button>
+            <button onclick="switchLobbyTab('more')" data-tab="more" class="lobby-nav flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold opacity-80">
+                <i class="fa-solid fa-ellipsis text-lg"></i>
+                <span data-i18n="tabMore">المزيد</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== 2. ROOM SCREEN (ROYAL BLUE #1d4ed8 -> #1e40af) ==================== -->
+    <div id="roomScreen" class="hidden flex-col h-full w-full bg-white relative">
+        <!-- Royal Blue Top Header -->
+        <header dir="ltr" class="bg-room text-white h-16 px-2.5 flex items-center justify-between gap-2 shrink-0 shadow-md z-20">
+            <!-- Mic Box Pill (Left) -->
+            <button onclick="toggleMicMute()" id="micPill" class="bg-white text-slate-800 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow border-2 border-transparent transition min-w-[148px] max-w-[205px] relative">
+                <div class="relative shrink-0">
+                    <i id="micSpeakerIcon" class="fa-solid fa-volume-high text-2xl text-[#1d4ed8]"></i>
+                    <span id="micMuteBadge" class="hidden absolute -bottom-2 -left-1 bg-red-600 text-white text-[9px] font-bold px-1 rounded">مكتوم</span>
+                </div>
+                <div class="flex flex-col items-start overflow-hidden leading-tight text-left">
+                    <span id="micSpeakerName" class="text-[12px] font-extrabold truncate w-full text-slate-900">’ the Eá...</span>
+                    <span id="micTimerText" class="text-[12px] font-extrabold text-slate-600 tabular-nums">00:41</span>
+                </div>
+            </button>
+
+            <!-- Right Icons (Users 122, Chat Bubble, Side Menu) -->
+            <div class="flex items-center gap-3">
+                <button onclick="toggleUsersDrawer(true)" class="relative flex flex-col items-center justify-center px-1">
+                    <i class="fa-solid fa-user-group text-xl text-lime-200"></i>
+                    <span id="roomUsersBadge" class="text-[10px] font-extrabold leading-none mt-0.5">122</span>
+                </button>
+                <button onclick="toggleUsersDrawer(false)" class="flex items-center justify-center px-1">
+                    <i class="fa-solid fa-comments text-xl text-amber-300"></i>
+                </button>
+                <button onclick="openRoomSideMenu()" class="flex items-center justify-center w-9 h-9 rounded-lg hover:bg-white/15">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Moving Announcement Ticker -->
+        <div class="ticker-wrap h-7 flex items-center text-[13px] font-bold text-slate-900 shrink-0">
+            <div id="roomTickerText" class="ticker-move">
+                --- أهلاً وسهلاً بكم في تطبيق تايم (TiME) للدردشة الصوتية والنصية --- شارك في مسابقة تايم الأسبوعية --- اضغط هنا للتواصل مع غرفة المبيعات ---
+            </div>
+        </div>
+
+        <!-- ==================== BROADCASTER LIVE 4K CAMERA BAR ==================== -->
+        <div id="broadcasterCamBar" class="hidden flex-col shrink-0 bg-white border-b border-slate-300 shadow-sm z-20">
+            <div class="flex h-36 w-full bg-white">
+                <!-- Video Feed (4K) -->
+                <div class="relative w-[36%] h-full bg-slate-900 overflow-hidden shrink-0">
+                    <video id="localCamVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <img id="localCamFallback" src="https://placehold.co/320x320/1e293b/ffffff?text=4K+CAM" class="hidden w-full h-full object-cover" alt="4K Cam Preview">
+                    <span class="absolute top-1.5 right-1.5 bg-pink-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow tracking-wider">4K</span>
+                    <span id="camFacingBadge" class="absolute bottom-1.5 right-1.5 bg-black/60 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">أمامية</span>
+                </div>
+
+                <!-- Middle Vertical Gray Control Strip -->
+                <div class="w-11 h-full bg-[#6b7280] flex flex-col items-center justify-around py-2 shrink-0 text-white">
+                    <button type="button" onclick="switchCameraFacing()" title="تبديل الكاميرا" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition">
+                        <i class="fa-solid fa-camera-rotate text-xl"></i>
+                    </button>
+                    <button type="button" onclick="stopMyCamera()" title="إغلاق الكاميرا" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark text-2xl"></i>
+                    </button>
+                </div>
+
+                <!-- Viewers Panel -->
+                <div class="flex-1 h-full flex flex-col bg-white overflow-hidden">
+                    <div id="camViewersArea" class="flex-1 flex flex-col items-center justify-center p-2 overflow-y-auto text-center">
+                        <span class="text-slate-400 text-sm font-bold">لا يوجد مشاهدون</span>
+                    </div>
+                    <div class="border-t border-slate-100 px-2 py-1 flex items-center justify-between bg-slate-50">
+                        <span class="text-[10px] font-bold text-slate-500">المشاهدون: <span id="camViewersCount">0</span></span>
+                        <span class="text-[10px] font-bold text-slate-400">بث مباشر 4K</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incoming Camera View Request Strip (Only for specific user requesting watchCam) -->
+            <div id="camRequestStrip" class="hidden border-t border-slate-200 bg-[#f5f5f5] px-4 py-2.5 flex items-center justify-between shadow-inner">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="camRequesterName" class="text-sm font-extrabold text-slate-900 truncate"></span>
+                    <span id="camQueueBadge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0">+1</span>
+                </div>
+                <div class="flex items-center gap-5 text-sm font-extrabold shrink-0">
+                    <button type="button" onclick="respondToCamRequest('accept')" class="text-[#16a34a] font-bold hover:opacity-75 transition">قبول</button>
+                    <button type="button" onclick="respondToCamRequest('reject')" class="text-[#dc2626] font-bold hover:opacity-75 transition">رفض</button>
+                    <button type="button" onclick="respondToCamRequest('ignore')" class="text-[#6b7280] font-bold hover:opacity-75 transition">تجاهل</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Body (Chat + Slide-over Royal Users List + Floating Viewer Cam Modal) -->
+        <div class="flex-1 relative overflow-hidden bg-white">
+            <div id="chatFeed" class="h-full overflow-y-auto bg-white pb-2 no-scrollbar"></div>
+
+            <!-- Slide-over Royal Users List Drawer (Left to Right with Swipe Support) -->
+            <div id="usersDrawer" dir="ltr" class="hidden absolute inset-0 bg-black/35 z-30 flex justify-start" onclick="if(event.target===this) toggleUsersDrawer(false)">
+                <div id="usersDrawerPanel" dir="rtl" class="w-[88%] max-w-[380px] h-full bg-white shadow-2xl flex flex-col">
+                    <div class="bg-room text-white px-3 py-2 flex items-center justify-between text-xs font-bold shrink-0">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-crown text-amber-300"></i> المتواجدون (<span id="drawerCount">0</span>)</span>
+                        <span id="queueCountTxt" class="bg-white/20 px-2 py-0.5 rounded-full">السرى: 0</span>
+                        <button type="button" onclick="toggleUsersDrawer(false)" class="w-7 h-7 rounded-full hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div id="royalUsersList" class="flex-1 overflow-y-auto divide-y divide-slate-200 bg-slate-50 no-scrollbar"></div>
+                </div>
+            </div>
+
+            <!-- Floating Two-Way Viewer Camera Modal -->
+            <div id="viewerCamModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/20">
+                <div class="w-[78%] max-w-[290px] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300 flex flex-col">
+                    <div class="bg-room text-white px-3 py-2 flex items-center justify-between">
+                        <span id="viewerCamHostName" class="text-sm font-extrabold truncate">---</span>
+                        <button type="button" onclick="closeViewerCamModal()" class="w-6 h-6 flex items-center justify-center hover:bg-white/20 rounded">
+                            <i class="fa-solid fa-xmark text-lg"></i>
+                        </button>
+                    </div>
+                    <div id="viewerCamBody" class="relative h-64 bg-white flex flex-col items-center justify-center p-3 overflow-hidden">
+                        <div class="cam-spinner"></div>
+                    </div>
+                    <div id="viewerCamStatusBar" class="bg-[#efefef] border-t border-slate-200 px-3 py-2 text-center text-sm font-bold text-slate-700">
+                        جاري الطلب ...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Bottom Input Bar (Royal Blue) -->
+        <footer dir="ltr" class="bg-room h-14 px-2 flex items-center gap-2 shrink-0 z-20 relative">
+            <button onclick="toggleMyHand()" id="handBtn" class="relative w-10 h-10 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 text-white shrink-0">
+                <i id="handBtnIcon" class="fa-solid fa-microphone text-lg text-lime-300"></i>
+                <span id="micQueueDot" class="hidden absolute -top-1 -right-1 bg-amber-400 text-slate-900 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button id="roomOptionsBtn" onclick="toggleRoomOptionsPopup(event)" class="w-9 h-9 rounded-full flex items-center justify-center bg-sky-400 hover:bg-sky-500 text-white shrink-0 shadow transition">
+                <i class="fa-solid fa-ellipsis text-lg"></i>
+            </button>
+            <input id="chatInput" type="text" dir="rtl" placeholder="اكتب رسالة" onkeydown="if(event.key==='Enter') sendMessage()"
+                class="flex-1 h-10 bg-white text-slate-900 rounded-xl px-3 text-sm font-medium outline-none">
+            <button onclick="toggleEmojiBar()" class="w-9 h-9 rounded-full flex items-center justify-center text-amber-300 text-2xl shrink-0">
+                <i class="fa-solid fa-face-smile"></i>
+            </button>
+            <button onclick="sendMessage()" class="w-10 h-10 rounded-xl bg-lime-500 hover:bg-lime-600 text-white flex items-center justify-center shadow shrink-0">
+                <i class="fa-solid fa-arrow-up text-lg"></i>
+            </button>
+
+            <!-- Floating Crisp White Options Popup Menu -->
+            <div id="roomOptionsPopup" dir="rtl" class="hidden absolute bottom-16 left-3 w-[275px] bg-white rounded-3xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    <button type="button" onclick="optStartLiveCam()" title="تشغيل الكاميرا المباشرة (4K)"
+                        class="h-14 rounded-2xl bg-[#f1f5f9] hover:bg-slate-200 flex items-center justify-center text-3xl shadow-sm transition active:scale-95">🎥</button>
+                    <button type="button" onclick="optPickGalleryImage()" title="إرسال صورة في العام"
+                        class="h-14 rounded-2xl bg-[#f1f5f9] hover:bg-slate-200 flex items-center justify-center text-3xl shadow-sm transition active:scale-95">🖼️</button>
+                    <button type="button" onclick="optCaptureInstantPhoto()" title="صورة فورية في العام"
+                        class="h-14 rounded-2xl bg-[#f1f5f9] hover:bg-slate-200 flex items-center justify-center text-3xl shadow-sm transition active:scale-95">📷</button>
+                </div>
+                <div class="border-t border-slate-200 my-1.5"></div>
+                <button type="button" onclick="optSendTempPhoto()"
+                    class="w-full py-2.5 px-2 rounded-xl hover:bg-rose-50 flex items-center justify-start gap-2.5 text-right transition">
+                    <span class="text-xl leading-none">⏱️</span>
+                    <span class="text-[14px] font-extrabold text-[#b91c1c]">صورة مؤقتة (تدمير ذاتي)</span>
+                </button>
+                <div class="border-t border-slate-200 my-1.5"></div>
+                <button type="button" onclick="optSendGiftInChat()"
+                    class="w-full py-2.5 px-2 rounded-xl hover:bg-amber-50 flex items-center justify-between text-right transition">
+                    <span class="flex items-center gap-2.5">
+                        <span class="text-xl leading-none">🎁</span>
+                        <span class="text-[14px] font-extrabold text-slate-900">إرسال هدية</span>
+                    </span>
+                    <span class="bg-[#facc15] text-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">جديد</span>
+                </button>
+            </div>
+
+            <input id="galleryImageInput" type="file" accept="image/*" class="hidden" onchange="handlePublicImageSelected(event, false)">
+            <input id="instantCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePublicImageSelected(event, false)">
+            <input id="tempPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePublicImageSelected(event, true)">
+        </footer>
+
+        <!-- Animated Stickers & Emoji Picker Bar -->
+        <div id="emojiBar" dir="ltr" class="hidden bg-white border-t border-slate-300 p-2 grid grid-cols-8 gap-1 text-2xl shrink-0 z-20">
+            <button onclick="addEmoji('😍')">😍</button>
+            <button onclick="addEmoji('😂')">😂</button>
+            <button onclick="addEmoji('❤️')">❤️</button>
+            <button onclick="addEmoji('👑')">👑</button>
+            <button onclick="addEmoji('🌹')">🌹</button>
+            <button onclick="addEmoji('🔥')">🔥</button>
+            <button onclick="addEmoji('👏')" class="sticker-anim">👏</button>
+            <button onclick="addEmoji('😉')">😉</button>
+        </div>
+    </div>
+
+    <!-- ==================== SECURED TEMPORARY PHOTO VIEWER ==================== -->
+    <div id="tempPhotoViewer" class="hidden fixed inset-0 z-[200] bg-black flex flex-col items-center justify-center p-4 no-select-protect"
+         oncontextmenu="return false;" ondragstart="return false;"
+         onmouseup="closeTempPhotoViewer(true)" ontouchend="closeTempPhotoViewer(true)" ontouchcancel="closeTempPhotoViewer(true)">
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-between text-white z-20">
+            <span class="bg-rose-600 text-white text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 shadow">
+                <i class="fa-solid fa-shield-halved"></i> محمية ضد التصوير
+            </span>
+            <span id="tempViewerTimer" class="bg-white/20 text-white text-sm font-extrabold px-3 py-1 rounded-full tabular-nums">10s</span>
+        </div>
+        <div class="relative w-full max-w-md max-h-[80dvh] flex items-center justify-center">
+            <img id="tempViewerImg" src="" draggable="false" class="max-w-full max-h-[80dvh] rounded-2xl object-contain pointer-events-none no-select-protect" alt="صورة مؤقتة مؤمنة">
+        </div>
+        <div id="tempPrivacyBlackout" class="hidden fixed inset-0 bg-black z-[210] flex flex-col items-center justify-center p-6 text-center">
+            <i class="fa-solid fa-eye-slash text-6xl text-rose-500 mb-4"></i>
+            <h2 class="text-xl font-extrabold text-rose-500 mb-2">تم حجب الصورة لحماية الخصوصية</h2>
+            <p class="text-sm text-slate-400 font-bold">تم رصد محاولة تصوير شاشة أو مغادرة التطبيق</p>
+        </div>
+        <div class="absolute bottom-5 text-slate-300 text-xs font-bold">ارفع إصبعك لإغلاق الصورة وتدميرها تلقائياً</div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[120] bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl max-w-[90vw] text-center"></div>
+
+    <!-- Classic Room Login Modal -->
+    <div id="roomLoginModal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-3" onclick="if(event.target===this) closeModal('roomLoginModal')">
+        <div class="bg-[#f7f7f7] rounded-xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-300">
+            <div class="bg-[#1b95c9] p-1.5 grid grid-cols-3 gap-1.5 text-sm font-bold">
+                <button onclick="setLoginMode('reg')" id="lmReg" class="py-2 rounded-lg transition">مسجل</button>
+                <button onclick="setLoginMode('member')" id="lmMember" class="py-2 rounded-lg transition">عضو</button>
+                <button onclick="setLoginMode('guest')" id="lmGuest" class="py-2 rounded-lg transition">زائر</button>
+            </div>
+            <div class="bg-slate-200/70 px-3 py-1 text-[11px] font-bold text-slate-600 flex items-center justify-between border-b border-slate-300">
+                <span id="loginRoomTitle" class="truncate">دخول الغرفة</span>
+                <button onclick="closeModal('roomLoginModal')" class="text-slate-500 hover:text-slate-800"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-3.5 space-y-2.5 bg-white">
+                <div class="flex items-center border border-slate-300 rounded-md overflow-hidden bg-white focus-within:border-[#1b95c9] transition">
+                    <button type="button" onclick="openIconPicker()" title="اختيار أيقونة الاسم"
+                        class="w-11 h-11 flex items-center justify-center bg-slate-50 hover:bg-sky-50 border-l border-slate-200 text-2xl shrink-0 transition">
+                        <span id="loginSelectedIcon">☕</span>
+                    </button>
+                    <input id="loginNameInput" type="text" placeholder="اسم المستخدم"
+                        class="flex-1 h-11 px-3 text-sm font-bold text-slate-800 outline-none bg-transparent">
+                    <button type="button" onclick="openIconPicker()" title="قائمة الأيقونات"
+                        class="w-10 h-11 flex items-center justify-center text-[#1b95c9] hover:bg-sky-50 shrink-0">
+                        <span class="w-6 h-6 rounded-full bg-[#1b95c9] text-white flex items-center justify-center text-xs shadow-sm">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </button>
+                </div>
+                <div id="loginPassWrap">
+                    <input id="loginPassInput" type="password" placeholder="كلمة مرور الاسم"
+                        class="w-full h-11 border border-slate-300 rounded-md px-3 text-sm font-medium text-slate-800 outline-none focus:border-[#1b95c9]">
+                </div>
+                <div>
+                    <input id="loginRoomPassInput" type="password" placeholder="كلمة مرور الغرفة"
+                        class="w-full h-11 border border-slate-300 rounded-md px-3 text-sm font-medium text-slate-800 outline-none focus:border-[#1b95c9]">
+                </div>
+                <div class="flex items-center justify-between pt-0.5">
+                    <button type="button" onclick="toast('لحجز اسم رسمي أو محمي تواصل مع غرفة المبيعات والدعم الفني')"
+                        class="text-[#0c2d8a] font-extrabold text-sm hover:underline">احجز اسمك</button>
+                    <span class="text-[11px] text-slate-400 font-bold">اضغط على ☕ لتغيير أيقونة الاسم</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="saveLoginCreds()" title="حفظ بيانات الدخول"
+                        class="w-11 h-11 rounded-md flex items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                        <i class="fa-solid fa-floppy-disk text-xl"></i>
+                    </button>
+                    <div class="flex items-center gap-2 flex-1 justify-end">
+                        <button type="button" onclick="closeModal('roomLoginModal')"
+                            class="px-5 h-11 bg-[#eaeaea] hover:bg-[#dedede] text-slate-700 font-bold text-sm rounded-md shadow-sm transition">إلغاء</button>
+                        <button type="button" onclick="confirmEnterRoom()"
+                            class="px-6 h-11 bg-[#efefef] hover:bg-[#e2f3fa] text-[#1b95c9] font-extrabold text-sm rounded-md border border-slate-200 shadow-sm transition">دخول</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Name Icon Picker Modal -->
+    <div id="iconPickerModal" class="hidden absolute inset-0 bg-black/55 z-[90] flex items-end justify-center" onclick="if(event.target===this) closeModal('iconPickerModal')">
+        <div class="bg-white w-full max-w-[480px] rounded-t-3xl shadow-2xl overflow-hidden max-h-[75dvh] flex flex-col">
+            <div class="pt-3 pb-2 px-4 text-center border-b border-slate-100 relative">
+                <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-2"></div>
+                <h3 class="text-xl font-extrabold text-slate-900">أيقونة الاسم</h3>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">تظهر بجانب اسمك في قائمة الموجودين</p>
+                <button onclick="closeModal('iconPickerModal')" class="absolute left-4 top-4 w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="iconPickerGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-5 gap-3 bg-white"></div>
+        </div>
+    </div>
+
+    <!-- Room Side Menu -->
+    <div id="roomSideMenu" class="hidden absolute inset-0 bg-black/45 z-50 flex justify-end" onclick="if(event.target===this) closeModal('roomSideMenu')">
+        <div class="w-64 bg-[#222222] text-white h-auto mt-14 ml-2 rounded-xl overflow-hidden shadow-2xl divide-y divide-white/10 text-sm font-bold">
+            <div class="bg-gradient-to-l from-amber-500/30 to-transparent px-4 py-3 flex items-center justify-between">
+                <span class="text-amber-300">داعمو تايم (TiME)</span>
+                <i class="fa-solid fa-trophy text-amber-400"></i>
+            </div>
+            <button onclick="closeModal('roomSideMenu'); openProfile(me.name);" class="w-full px-4 py-3 text-right hover:bg-white/10 flex items-center justify-between"><span>حسابي</span><i class="fa-solid fa-chevron-left text-xs opacity-60"></i></button>
+            <button onclick="closeModal('roomSideMenu'); openEditProfileModal();" class="w-full px-4 py-3 text-right hover:bg-white/10 text-amber-300 flex items-center justify-between"><span>تعديل ملفي</span><i class="fa-solid fa-user-pen text-xs"></i></button>
+            <button onclick="closeModal('roomSideMenu'); openSettingsScreen();" class="w-full px-4 py-3 text-right hover:bg-white/10 flex items-center justify-between"><span>الإعدادات</span><i class="fa-solid fa-sliders text-xs opacity-60"></i></button>
+            <button onclick="closeModal('roomSideMenu'); toggleMyCamera();" id="sideMenuCamBtn" class="w-full px-4 py-3 text-right hover:bg-white/10 text-pink-300 flex items-center justify-between"><span>تشغيل الكامرة (4K)</span><i class="fa-solid fa-video text-xs"></i></button>
+            <button onclick="closeModal('roomSideMenu'); openRoomAdminModal();" class="w-full px-4 py-3 text-right hover:bg-white/10 flex items-center justify-between"><span>إدارة الغرفة</span><i class="fa-solid fa-shield-halved text-xs opacity-60"></i></button>
+            <button onclick="toggleFavRoom(currentRoom.id); closeModal('roomSideMenu');" class="w-full px-4 py-3 text-right hover:bg-white/10">أضف للمفضلة</button>
+            <button onclick="clearChatMessages(); closeModal('roomSideMenu');" class="w-full px-4 py-3 text-right hover:bg-white/10">مسح النص</button>
+            <button onclick="toast('تم إرسال البلاغ للإدارة'); closeModal('roomSideMenu');" class="w-full px-4 py-3 text-right hover:bg-white/10">تبليغ</button>
+            <button onclick="exitRoom()" class="w-full px-4 py-3 text-right text-rose-400 hover:bg-white/10">خروج</button>
+        </div>
+    </div>
+
+    <!-- Dark User Context Menu -->
+    <div id="userContextMenu" class="hidden absolute inset-0 bg-black/55 z-[60] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('userContextMenu')">
+        <div class="w-72 bg-[#232323] text-white rounded-xl overflow-hidden shadow-2xl divide-y divide-white/10 text-sm font-bold max-h-[88dvh] overflow-y-auto no-scrollbar">
+            <div class="bg-[#181818] px-4 py-2.5 text-center text-amber-300 text-xs" id="ucmHeaderName">خيارات المستخدم</div>
+            <button onclick="ucmAction('copy')" class="w-full py-2.5 px-4 text-center hover:bg-white/10">نسخ الاسم</button>
+            <button id="ucmWatchCamBtn" onclick="ucmAction('watchCam')" class="hidden w-full py-2.5 px-4 text-center text-pink-300 hover:bg-white/10 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-video text-pink-400"></i>
+                <span>مشاهدة الكاميرا</span>
+            </button>
+            <button onclick="ucmAction('private')" class="w-full py-2.5 px-4 text-center hover:bg-white/10">محادثة خاصة</button>
+            <button onclick="ucmAction('attention')" class="w-full py-2.5 px-4 text-center hover:bg-white/10">لفت انتباه</button>
+            <button onclick="ucmAction('ignore')" class="w-full py-2.5 px-4 text-center hover:bg-white/10">تجاهل المستخدم</button>
+            <button onclick="ucmAction('report')" class="w-full py-2.5 px-4 text-center hover:bg-white/10">إبلاغ</button>
+
+            <button type="button" onclick="toggleUcmSubmenu('ucmMicSubmenu','ucmMicArrow')" class="w-full py-2.5 px-4 text-center hover:bg-white/10 flex items-center justify-between text-sky-300">
+                <span class="w-4"></span>
+                <span>خيارات المايك</span>
+                <i id="ucmMicArrow" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+            </button>
+            <div id="ucmMicSubmenu" class="hidden bg-[#1a1a1a] divide-y divide-white/5 text-xs">
+                <button onclick="ucmAction('giveMic')" class="w-full py-2.5 px-4 text-center text-sky-300 hover:bg-white/10">إعطاء المايك</button>
+                <button onclick="ucmAction('coTalk')" class="w-full py-2.5 px-4 text-center text-indigo-300 hover:bg-white/10">تحدث مشترك (اسمين فقط)</button>
+                <button onclick="ucmAction('dropMicUser')" class="w-full py-2.5 px-4 text-center text-orange-300 hover:bg-white/10">سحب المايك من الاسم</button>
+                <button onclick="ucmAction('dropMicAll')" class="w-full py-2.5 px-4 text-center text-orange-400 hover:bg-white/10">سحب المايك من الجميع</button>
+                <button onclick="ucmAction('renewMic')" class="w-full py-2.5 px-4 text-center text-lime-300 hover:bg-white/10">تجديد وقت المايك</button>
+                <button onclick="ucmAction('openMicTime')" class="w-full py-2.5 px-4 text-center text-teal-300 hover:bg-white/10">وقت مفتوح (∞)</button>
+            </div>
+
+            <button type="button" onclick="toggleUcmSubmenu('ucmAdminSubmenu','ucmAdminArrow')" class="w-full py-2.5 px-4 text-center hover:bg-white/10 flex items-center justify-between text-amber-300">
+                <span class="w-4"></span>
+                <span>خيارات المشرف</span>
+                <i id="ucmAdminArrow" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+            </button>
+            <div id="ucmAdminSubmenu" class="hidden bg-[#1a1a1a] divide-y divide-white/5 text-xs">
+                <button onclick="ucmAction('profile')" class="w-full py-2.5 px-4 text-center text-emerald-300 hover:bg-white/10">عرض الملف الشخصي</button>
+                <button onclick="ucmAction('kick')" class="w-full py-2.5 px-4 text-center text-rose-300 hover:bg-white/10">طرد من الغرفة</button>
+                <div class="grid grid-cols-3 divide-x divide-x-reverse divide-white/10">
+                    <button onclick="ucmAction('ban1h')" class="py-2.5 text-rose-400 hover:bg-white/10">حظر ساعة</button>
+                    <button onclick="ucmAction('ban1m')" class="py-2.5 text-rose-500 hover:bg-white/10">حظر شهر</button>
+                    <button onclick="ucmAction('ban1y')" class="py-2.5 text-red-500 hover:bg-white/10">حظر سنة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile View Modal -->
+    <div id="profileModal" class="hidden absolute inset-0 bg-white z-[65] flex flex-col overflow-hidden">
+        <header class="bg-lobby text-white h-14 px-4 flex items-center justify-between shrink-0">
+            <button onclick="closeModal('profileModal')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <span id="profHeaderName" class="font-bold text-base truncate">الملف الشخصي</span>
+            <i class="fa-solid fa-flag text-sm opacity-80"></i>
+        </header>
+        <div class="flex-1 overflow-y-auto bg-slate-50">
+            <div id="profCover" class="h-48 bg-cover bg-center relative flex flex-col items-center justify-center p-4 text-white" style="background: linear-gradient(135deg,#3b502a,#1f2e18);">
+                <div class="absolute inset-0 bg-black/35"></div>
+                <img id="profAvatar" src="https://placehold.co/100x100/317da8/ffffff?text=T" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg relative z-10 mb-2">
+                <h3 id="profName" class="text-xl font-extrabold relative z-10">الاسم</h3>
+                <p id="profBio" class="text-xs opacity-95 relative z-10 text-center max-w-xs mt-1">الحالة</p>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 p-3 bg-white border-b border-slate-200 text-center">
+                <div class="p-2 rounded-xl border border-slate-200"><i class="fa-solid fa-users text-amber-400"></i><div class="text-[10px] text-slate-500 mt-1">مشاهدات</div><div class="font-extrabold text-sm">160</div></div>
+                <div class="p-2 rounded-xl border border-slate-200"><i class="fa-solid fa-heart text-pink-500"></i><div class="text-[10px] text-slate-500 mt-1">إعجابات</div><div class="font-extrabold text-sm">23</div></div>
+                <div class="p-2 rounded-xl border border-slate-200"><i class="fa-solid fa-signal text-emerald-500"></i><div class="text-[10px] text-slate-500 mt-1">التواجد</div><div class="font-extrabold text-sm">19K</div></div>
+                <div class="p-2 rounded-xl border border-slate-200"><i class="fa-solid fa-microphone text-amber-400"></i><div class="text-[10px] text-slate-500 mt-1">التحدث</div><div class="font-extrabold text-sm">356</div></div>
+                <div class="p-2 rounded-xl border border-slate-200"><i class="fa-solid fa-shield-check text-green-600"></i><div class="text-[10px] text-slate-500 mt-1">الحظر</div><div class="font-extrabold text-sm">0</div></div>
+            </div>
+            <div class="p-4">
+                <button onclick="sendQuickGift()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-gift"></i> إرسال هدية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit My Profile Modal -->
+    <div id="editProfileModal" class="hidden absolute inset-0 bg-white z-[70] flex flex-col">
+        <header class="bg-lobby text-white h-14 px-4 flex items-center justify-between shrink-0">
+            <button onclick="closeModal('editProfileModal')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <span class="font-bold">تعديل ملفي</span>
+            <button onclick="saveMyProfile()" class="text-xs font-extrabold bg-white/20 px-3 py-1.5 rounded-full">حفظ</button>
+        </header>
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+            <div id="epCoverPreview" class="h-32 rounded-2xl bg-cover bg-center relative flex items-end p-3 shadow-inner" style="background: linear-gradient(135deg,#317da8,#1d4ed8);">
+                <label class="absolute top-2 left-2 bg-black/55 text-white text-xs font-bold px-2.5 py-1 rounded-full cursor-pointer">
+                    <i class="fa-solid fa-camera"></i> غلاف
+                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event,'cover')">
+                </label>
+                <div class="relative">
+                    <img id="epAvatarPreview" src="https://placehold.co/80x80/317da8/ffffff?text=T" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow">
+                    <label class="absolute -bottom-1 -right-1 bg-[#317da8] text-white w-6 h-6 rounded-full flex items-center justify-center text-[10px] cursor-pointer shadow">
+                        <i class="fa-solid fa-camera"></i>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event,'avatar')">
+                    </label>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-slate-600">الاسم</label>
+                        <span id="epLockBadge" class="hidden text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full"><i class="fa-solid fa-lock"></i> محمي (لا يمكن تغييره)</span>
+                    </div>
+                    <input id="epNameInput" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold outline-none disabled:bg-slate-100 disabled:text-slate-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1">البايو / الحالة</label>
+                    <input id="epBioInput" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">لون خط الرسائل</label>
+                        <input id="epColorInput" type="color" class="w-full h-10 rounded-xl border border-slate-300 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">حجم الخط (<span id="epSizeLabel">15</span>px)</label>
+                        <input id="epSizeInput" type="range" min="12" max="22" oninput="document.getElementById('epSizeLabel').textContent=this.value" class="w-full mt-2">
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between text-xs font-bold">
+                <span class="text-slate-500">الرتبة والشارات (للعرض فقط):</span>
+                <span id="epRankBadges" class="text-[#1d4ed8]">ماستر عام • محمي</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Settings Screen -->
+    <div id="settingsScreen" class="hidden absolute inset-0 bg-white z-[70] flex flex-col">
+        <header class="bg-lobby text-white h-14 px-4 flex items-center justify-between shrink-0">
+            <button onclick="closeModal('settingsScreen')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <span class="font-bold">الإعدادات</span>
+            <button onclick="saveAppSettings()" class="text-xs font-extrabold bg-white/20 px-3 py-1.5 rounded-full">حفظ</button>
+        </header>
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="font-extrabold text-sm text-slate-700 border-b pb-1">الخط والنص</div>
+                <div id="fontPreviewTxt" class="text-center py-2 font-bold text-blue-700">نص تجريبي TiME</div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold">عريض (Bold)</span>
+                    <input id="setBold" type="checkbox" class="w-5 h-5 accent-[#1d4ed8]" checked onchange="updateFontPreview()">
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold">لون الخط</span>
+                    <input id="setColor" type="color" value="#1e3a8a" class="w-10 h-8 rounded cursor-pointer" onchange="updateFontPreview()">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500">حجم الخط</label>
+                    <input id="setSize" type="range" min="12" max="22" value="15" class="w-full" oninput="updateFontPreview()">
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+                <div class="font-extrabold text-sm text-slate-700 border-b pb-1">اللغة</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setLanguage('ar')" class="py-2 rounded-xl border font-bold text-xs border-[#1d4ed8] bg-[#1d4ed8]/10 text-[#1d4ed8]">العربية</button>
+                    <button onclick="setLanguage('en')" class="py-2 rounded-xl border font-bold text-xs border-slate-300">English</button>
+                    <button onclick="setLanguage('ku')" class="py-2 rounded-xl border font-bold text-xs border-slate-300">کوردی</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Management Modal -->
+    <div id="roomAdminModal" class="hidden absolute inset-0 bg-white z-[72] flex flex-col">
+        <header class="bg-room text-white h-14 px-2 flex items-center justify-between shrink-0 shadow">
+            <button onclick="closeModal('roomAdminModal')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <div class="flex items-center gap-1.5">
+                <button onclick="switchAdminTab('info')" data-atab="info" class="atab-btn w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></button>
+                <button onclick="switchAdminTab('accounts')" data-atab="accounts" class="atab-btn w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-user-gear"></i></button>
+                <button onclick="switchAdminTab('settings')" data-atab="settings" class="atab-btn w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-gear"></i></button>
+                <button onclick="switchAdminTab('bans')" data-atab="bans" class="atab-btn w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-ban"></i></button>
+                <button onclick="switchAdminTab('logs')" data-atab="logs" class="atab-btn w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-right-left"></i></button>
+                <button onclick="switchAdminTab('reports')" data-atab="reports" class="atab-btn w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-list-check"></i></button>
+            </div>
+        </header>
+        <div id="roomAdminBody" class="flex-1 overflow-y-auto bg-slate-50 p-3 space-y-3"></div>
+    </div>
+
+    <!-- Admin Login Modal for Isolated TiME Server -->
+    <div id="serverLoginModal" class="hidden absolute inset-0 bg-white z-[75] flex flex-col">
+        <header class="bg-lobby text-white h-14 px-4 flex items-center justify-between shrink-0">
+            <button onclick="closeModal('serverLoginModal')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <span class="font-bold">دخول لوحة التحكم والسيرفر</span>
+            <span></span>
+        </header>
+        <div class="flex-1 flex items-center justify-center p-5 bg-slate-50">
+            <div class="bg-white rounded-3xl p-6 shadow-xl border border-slate-200 w-full max-w-sm space-y-4">
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-[#317da8]/10 text-[#317da8] flex items-center justify-center text-3xl mb-2"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h2 class="font-extrabold text-xl text-slate-800">سيرفر تايم المعزول</h2>
+                    <p class="text-xs text-slate-500 mt-1">أدخل بيانات لوحة الإدارة والمبيعات (admin / 1234)</p>
+                </div>
+                <input id="srvUser" type="text" placeholder="اسم المستخدم" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#317da8]">
+                <input id="srvPass" type="password" placeholder="كلمة المرور" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#317da8]">
+                <button onclick="loginToServer()" class="w-full bg-lobby text-white font-extrabold py-3 rounded-xl shadow">دخول</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Isolated TiME Server & Sales Control Panel -->
+    <div id="serverPanelModal" class="hidden absolute inset-0 bg-white z-[80] flex flex-col">
+        <header class="bg-slate-900 text-white h-14 px-4 flex items-center justify-between shrink-0">
+            <button onclick="closeModal('serverPanelModal')" class="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center"><i class="fa-solid fa-arrow-right"></i></button>
+            <span class="font-extrabold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-server"></i> سيرفر تايم والمبيعات</span>
+            <button onclick="exportBackupJSON()" class="text-[11px] bg-amber-500 text-slate-900 font-extrabold px-2.5 py-1 rounded-lg">نسخة JSON</button>
+        </header>
+        <div class="grid grid-cols-3 text-xs font-bold bg-slate-100 border-b shrink-0">
+            <button onclick="switchServerTab('rooms')" class="srv-tab py-2.5 bg-white text-slate-900 border-b-2 border-slate-900">بيع غرف</button>
+            <button onclick="switchServerTab('files')" class="srv-tab py-2.5 text-slate-600">ملكي / محمي / روت</button>
+            <button onclick="switchServerTab('backup')" class="srv-tab py-2.5 text-slate-600">النسخ الاحتياطي</button>
+        </div>
+        <div id="serverPanelBody" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50"></div>
+    </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'TIME_APP_ISOLATED_SERVER_V6';
+const SAVED_CREDS_KEY = 'TIME_APP_SAVED_CREDS_V1';
+
+const NAME_ICONS = [
+    '☕','👑','⭐','💍','❤️','💔','🌸','🎵','🎀','🦋',
+    '😎','🥷','🐱','🐰','🐹','💀','🥤','💎','🔥','🌹',
+    '🦁','🐼','🦊','🐸','🦅','🕊️','🌙','⚡','🎯','🏆',
+    '🧕','👳','🧔','👴','😈','🤖','👾','🎮','🎧','🎤'
+];
+
+const RANK_LABELS = {
+    root: 'روت', master: 'ماستر', sadmin: 'سوبر أدمن', admin: 'أدمن', member: 'ممبر', guest: 'زائر'
+};
+const RANK_POWER = { root: 6, master: 5, sadmin: 4, admin: 3, member: 2, guest: 1 };
+const RANK_COLORS = {
+    root: '#f59e0b',   // ذهبي / برتقالي
+    master: '#ef4444', // أحمر
+    sadmin: '#16a34a', // أخضر
+    admin: '#2563eb',  // أزرق
+    member: '#7e22ce', // بنفسجي
+    guest: '#94a3b8'   // رمادي
+};
+
+const COUNTRIES = [
+    { id: 'featured', name: 'الغرف المميزة', flag: '⭐', color: '#facc15' },
+    { id: 'iq', name: 'العراق', flag: '🇮🇶', color: '#ef4444' },
+    { id: 'sy', name: 'سوريا', flag: '🇸🇾', color: '#22c55e' },
+    { id: 'eg', name: 'مصر', flag: '🇪🇬', color: '#111827' },
+    { id: 'sa', name: 'السعودية', flag: '🇸🇦', color: '#15803d' },
+    { id: 'jo', name: 'الأردن', flag: '🇯🇴', color: '#dc2626' },
+    { id: 'ps', name: 'فلسطين', flag: '🇵🇸', color: '#0f172a' },
+    { id: 'lb', name: 'لبنان', flag: '🇱🇧', color: '#b91c1c' }
+];
+
+const DEFAULT_DB = {
+    rooms: [
+        {
+            id: 'r1', country: 'featured', name: '•°☆ قصة قديمة | Old Story ☆°•', owner: 'جعفر الربيعي',
+            capacity: 150, expiry: '2027/11/26', usersCount: 122, featured: true, roomPass: '',
+            welcome: 'أهلاً بك يا %NEWUSER% في روم قصة قديمة ❤️',
+            micSec: { root: 300, master: 300, sadmin: 300, admin: 300, member: 300, guest: 300 }
+        },
+        {
+            id: 'r2', country: 'iq', name: 'Fun TiME وقت المرح ❤️', owner: 'الجنابي',
+            capacity: 150, expiry: '2027/11/26', usersCount: 138, featured: true, roomPass: '',
+            welcome: 'أهلاً بك يا %NEWUSER% في الروم الأول على العراق 🎶',
+            micSec: { root: 300, master: 300, sadmin: 300, admin: 300, member: 300, guest: 300 }
+        },
+        {
+            id: 'r3', country: 'iq', name: 'المبيعات والدعم الفني', owner: 'إدارة تايم',
+            capacity: 100, expiry: '2029/01/01', usersCount: 12, featured: true, roomPass: '',
+            welcome: 'أهلاً بك يا %NEWUSER% في غرفة المبيعات الرسمية لطلب الغرف والملفات الملكية.',
+            micSec: { root: 300, master: 300, sadmin: 300, admin: 300, member: 300, guest: 300 }
+        },
+        {
+            id: 'r4', country: 'sy', name: 'ليالي الشام', owner: 'أبو النور',
+            capacity: 80, expiry: '2027/05/01', usersCount: 24, featured: false, roomPass: '',
+            welcome: 'نورت يا %NEWUSER%',
+            micSec: { root: 300, master: 300, sadmin: 300, admin: 300, member: 300, guest: 300 }
+        }
+    ],
+    favorites: ['r1'],
+    users: [
+        { name: 'جعفر الربيعي', password: '1234', icon: '☕', rank: 'root', royal: true, vip: false, protected: true, camOpen: false, bio: 'المؤسس والإدارة العامة لتطبيق تايم 👑', color: '#1d4ed8', badge: 'gold', avatar: 'https://placehold.co/96x96/1d4ed8/ffffff?text=J', cover: 'linear-gradient(135deg,#0f172a,#1d4ed8)' },
+        { name: 'ب ي كات ش وو', password: '1234', icon: '☕', rank: 'master', royal: true, vip: false, protected: true, camOpen: false, bio: 'مهيل ، حچي الترتاحلة الروح . ;)', color: '#f97316', badge: 'gold', avatar: 'https://placehold.co/96x96/f97316/ffffff?text=P', cover: 'linear-gradient(135deg,#bae6fd,#e0f2fe,#fef3c7)' },
+        { name: '” FáB!e •', password: '1234', icon: '☕', rank: 'sadmin', royal: true, vip: false, protected: true, camOpen: false, bio: 'نورتوا الروم يا حلوين', color: '#16a34a', badge: 'gold', avatar: 'https://placehold.co/96x96/16a34a/ffffff?text=F', cover: 'linear-gradient(135deg,#dcfce7,#fef3c7)' },
+        { name: 'ش ’آم', password: '1234', icon: '🌸', rank: 'admin', royal: true, vip: false, protected: true, camOpen: false, bio: 'جعفر 🌹', color: '#db2777', badge: 'gold', avatar: 'https://placehold.co/96x96/db2777/ffffff?text=S', cover: 'linear-gradient(135deg,#fce7f3,#e0f2fe)' },
+        { name: 'برشلونيه « ¹', password: '1234', icon: '🦋', rank: 'member', royal: true, vip: false, protected: false, camOpen: false, bio: 'يمه الاسمراني', color: '#7e22ce', badge: 'gold', avatar: 'https://placehold.co/96x96/7e22ce/ffffff?text=B', cover: 'linear-gradient(135deg,#ede9fe,#dbeafe)' },
+        { name: '._G_E_N_E_R_A_L_', password: '1234', icon: '☕', rank: 'master', royal: true, vip: false, protected: true, camOpen: true, bio: 'بث مباشر 4K متاح للجميع', color: '#0f172a', badge: 'gold', avatar: 'https://placehold.co/96x96/1e293b/ffffff?text=G', cover: 'linear-gradient(135deg,#334155,#94a3b8)' },
+        { name: 'مهند', icon: '😎', rank: 'member', royal: false, vip: false, protected: false, camOpen: false, bio: 'عضو عادي في تايم', color: '#111827', badge: '', avatar: 'https://placehold.co/96x96/475569/ffffff?text=M', cover: '' },
+        { name: 'saly', icon: '🎀', rank: 'member', royal: false, vip: false, protected: false, camOpen: true, bio: 'الخاص والكام متاح', color: '#db2777', badge: '', avatar: 'https://placehold.co/96x96/ec4899/ffffff?text=S', cover: '' }
+    ],
+    messages: [
+        { kind: 'msg', user: '” FáB!e •', icon: '☕', text: '<span class="sticker-anim text-2xl">👦</span> <span class="sticker-anim text-2xl">👏</span>', color: '#111827', time: '04:29:59 ص', isHTML: true },
+        { kind: 'msg', user: 'ش ’آم', icon: '🌸', text: '<span class="text-xl">🌹</span> جعفر', color: '#db2777', time: '04:30:01 ص', isHTML: true },
+        { kind: 'msg', user: 'برشلونيه « ¹', icon: '🦋', text: 'يمه الاسمراني', color: '#7e22ce', time: '04:30:03 ص' },
+        { kind: 'msg', user: 'مهند', icon: '😎', text: 'منورين تطبيق تايم بالأزرق الملكي 💙', color: '#1d4ed8', time: '04:30:05 ص' },
+        { kind: 'msg', user: 'ش ’آم', icon: '🌸', text: 'حبيبتي 111 <span class="sticker-anim">❤️❤️</span>', color: '#ec4899', time: '04:30:09 ص', isHTML: true },
+        { kind: 'banner', text: 'تم تجديد وقت مايك جعفر الربيعي بواسطة جعفر الربيعي' }
+    ],
+    mic: { speaker: '’ the Eá...', coSpeakers: [], queue: [], secondsLeft: 41, muted: false, openTime: false },
+    bans: [
+        { name: 'علي الدليمي', country: 'العراق', id: 1559, ip: 'IP-EAA3-7F71', by: 'جعفر الربيعي', duration: 'سنة', time: '2026/12/25', active: true }
+    ],
+    logs: [
+        { name: 'جعفر الربيعي', country: 'العراق', id: 1001, ip: 'IP-8012-1DFF', enter: '04:55:59 AM', status: 'متصل الآن', device: 'أندرويد' }
+    ],
+    modReports: [
+        { actor: 'جعفر الربيعي', action: 'تجديد وقت المايك', target: 'جعفر الربيعي', time: '04:55:21 ص' }
+    ],
+    sales: [
+        { item: 'غرفة Fun TiME', type: 'غرفة', buyer: 'الجنابي', price: '$25', date: '2026/11/26' }
+    ],
+    personalSettings: { lang: 'ar', bold: true, color: '#1e3a8a', size: 15 }
+};
+
+let db = loadDB();
+let me = { ...db.users[0] };
+let currentRoom = db.rooms[0];
+let selectedUser = null;
+let currentLobbyTab = 'rooms';
+let selectedCountry = null;
+let loginMode = 'reg';
+let selectedLoginIcon = me.icon || '☕';
+
+function loadDB() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DB);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.rooms) || parsed.rooms.length === 0) {
+            parsed.rooms = structuredClone(DEFAULT_DB.rooms);
+        }
+        return { ...structuredClone(DEFAULT_DB), ...parsed };
+    } catch {
+        return structuredClone(DEFAULT_DB);
+    }
+}
+function saveDB() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+function timeStr() {
+    const d = new Date();
+    let h = d.getHours();
+    const ampm = h >= 12 ? 'م' : 'ص';
+    h = h % 12 || 12;
+    return `${String(h).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} ${ampm}`;
+}
+function toast(msg) {
+    const el = document.getElementById('toastBox');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(window._tTimer);
+    window._tTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+
+/* ---------------- LANGUAGE ---------------- */
+const I18N = {
+    ar: { users: 'مستخدم', rooms: 'غرفة', tabRooms: 'الغرف', tabNetworks: 'الشبكات', tabFav: 'المفضلة', tabSearch: 'بحث', tabMore: 'المزيد' },
+    en: { users: 'users', rooms: 'rooms', tabRooms: 'Rooms', tabNetworks: 'Networks', tabFav: 'Favorites', tabSearch: 'Search', tabMore: 'More' },
+    ku: { users: 'بەکارهێنەر', rooms: 'ژوور', tabRooms: 'ژوورەکان', tabNetworks: 'تۆڕەکان', tabFav: 'دڵخواز', tabSearch: 'گەڕان', tabMore: 'زیاتر' }
+};
+function toggleLanguage() {
+    const order = ['ar', 'en', 'ku'];
+    const next = order[(order.indexOf(db.personalSettings.lang) + 1) % order.length];
+    setLanguage(next);
+}
+function setLanguage(lang) {
+    db.personalSettings.lang = lang;
+    saveDB();
+    const root = document.getElementById('htmlRoot');
+    root.lang = lang;
+    root.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.getElementById('langBtnTop').textContent = lang.toUpperCase();
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    });
+    renderLobby();
+    toast(lang === 'ar' ? 'تم التبديل للعربية' : lang === 'en' ? 'Switched to English' : 'گۆڕدرا بۆ کوردی');
+}
+
+/* ---------------- LOBBY ---------------- */
+function switchLobbyTab(tab) {
+    currentLobbyTab = tab;
+    selectedCountry = null;
+    document.querySelectorAll('.lobby-nav').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('bg-white/15', active);
+        b.classList.toggle('opacity-80', !active);
+    });
+    renderLobby();
+}
+
+function renderLobby() {
+    const c = document.getElementById('lobbyContent');
+    if (!Array.isArray(db.rooms) || db.rooms.length === 0) {
+        db.rooms = structuredClone(DEFAULT_DB.rooms);
+        saveDB();
+    }
+    document.getElementById('statRoomsCount').textContent = db.rooms.length;
+    document.getElementById('statUsersCount').textContent = db.rooms.reduce((a,b) => a + (b.usersCount||0), 0);
+
+    if (currentLobbyTab === 'rooms') {
+        if (selectedCountry) {
+            const list = db.rooms.filter(r => selectedCountry === 'featured' ? r.featured : r.country === selectedCountry);
+            c.innerHTML = `
+                <div class="bg-slate-100 px-3 py-2 flex items-center gap-2 border-b">
+                    <button onclick="selectedCountry=null;renderLobby()" class="text-[#317da8] font-bold text-sm"><i class="fa-solid fa-arrow-right"></i> رجوع</button>
+                    <span class="font-extrabold text-slate-700 text-sm">${COUNTRIES.find(x=>x.id===selectedCountry)?.name || ''}</span>
+                </div>
+                <div class="divide-y divide-slate-200">
+                    ${list.map(r => roomRowHTML(r)).join('') || '<div class="p-8 text-center text-slate-400 font-bold">لا توجد غرف حالياً في هذه الدولة</div>'}
+                </div>`;
+            return;
+        }
+        c.innerHTML = `<div class="divide-y divide-slate-200">` + COUNTRIES.map(ct => {
+            const countRooms = db.rooms.filter(r => ct.id === 'featured' ? r.featured : r.country === ct.id).length;
+            const countUsers = db.rooms.filter(r => ct.id === 'featured' ? r.featured : r.country === ct.id).reduce((a,b)=>a+(b.usersCount||0),0);
+            return `
+            <button onclick="selectedCountry='${ct.id}';renderLobby()" class="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-50 text-right">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-full flex items-center justify-center text-2xl shadow-sm border border-slate-200" style="background:${ct.color}20">${ct.flag}</div>
+                    <div>
+                        <div class="font-extrabold text-slate-800 text-[15px]">${ct.name}</div>
+                        <div class="text-xs text-slate-500 flex items-center gap-3">
+                            <span><i class="fa-solid fa-user-group text-slate-400"></i> ${countUsers} مستخدم</span>
+                            <span><i class="fa-solid fa-comments text-slate-400"></i> ${countRooms} غرفة</span>
+                        </div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-left text-slate-300"></i>
+            </button>`;
+        }).join('') + `</div>`;
+    } else if (currentLobbyTab === 'networks') {
+        c.innerHTML = `<div class="p-4 space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                <div><div class="font-extrabold text-[#317da8]">شبكة العراق الحر</div><div class="text-xs text-slate-500">${db.rooms.length} غرفة متاحة</div></div>
+                <button onclick="selectedCountry='iq';currentLobbyTab='rooms';renderLobby()" class="bg-lobby text-white text-xs font-bold px-3 py-1.5 rounded-xl">عرض</button>
+            </div>
+        </div>`;
+    } else if (currentLobbyTab === 'favorites') {
+        const favRooms = db.rooms.filter(r => db.favorites.includes(r.id));
+        c.innerHTML = favRooms.length ? `<div class="divide-y">${favRooms.map(roomRowHTML).join('')}</div>` :
+            `<div class="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
+                <i class="fa-solid fa-star text-5xl text-amber-300 mb-3"></i>
+                <div class="font-extrabold text-slate-600">لا توجد غرف مفضلة</div>
+            </div>`;
+    } else if (currentLobbyTab === 'search') {
+        c.innerHTML = `<div class="p-4 space-y-3">
+            <input id="lobbySearchInput" oninput="runLobbySearch()" type="text" placeholder="ابحث عن غرفة بالاسم..." class="w-full border border-slate-300 rounded-2xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[#317da8]">
+            <div id="lobbySearchResults" class="divide-y">${db.rooms.map(roomRowHTML).join('')}</div>
+        </div>`;
+    } else if (currentLobbyTab === 'more') {
+        c.innerHTML = `<div class="p-4 space-y-2.5 bg-slate-50 min-h-full">
+            <button onclick="openEditProfileModal()" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between font-bold text-slate-800 shadow-sm">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-user-pen text-[#317da8] text-lg w-6"></i> تعديل ملفي</span><i class="fa-solid fa-chevron-left text-slate-300"></i>
+            </button>
+            <button onclick="openSettingsScreen()" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between font-bold text-slate-800 shadow-sm">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-sliders text-[#317da8] text-lg w-6"></i> الإعدادات</span><i class="fa-solid fa-chevron-left text-slate-300"></i>
+            </button>
+            <button onclick="openRoomLogin('r3')" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between font-bold text-slate-800 shadow-sm">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-headset text-emerald-600 text-lg w-6"></i> غرفة المبيعات والدعم الفني</span><i class="fa-solid fa-chevron-left text-slate-300"></i>
+            </button>
+            <button onclick="openModal('serverLoginModal')" class="w-full bg-white p-3.5 rounded-2xl border border-amber-300 flex items-center justify-between font-bold text-slate-900 shadow-sm">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-shield-halved text-amber-500 text-lg w-6"></i> دخول لوحة التحكم والمبيعات</span><i class="fa-solid fa-chevron-left text-amber-400"></i>
+            </button>
+        </div>`;
+    }
+}
+
+function runLobbySearch() {
+    const q = (document.getElementById('lobbySearchInput')?.value || '').toLowerCase();
+    document.getElementById('lobbySearchResults').innerHTML = db.rooms.filter(r => r.name.toLowerCase().includes(q)).map(roomRowHTML).join('');
+}
+
+function roomRowHTML(r) {
+    const isFav = db.favorites.includes(r.id);
+    return `
+    <div onclick="openRoomLogin('${r.id}')" class="px-4 py-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full ${r.featured ? 'bg-amber-400 text-white' : 'bg-[#317da8] text-white'} flex items-center justify-center shrink-0">
+                <i class="fa-solid ${r.featured ? 'fa-star' : 'fa-comments'}"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="font-extrabold text-slate-800 text-sm truncate">${r.name}</div>
+                <div class="text-xs text-slate-500">${r.usersCount} مستخدم • ${r.owner}</div>
+            </div>
+        </div>
+        <button onclick="event.stopPropagation();toggleFavRoom('${r.id}')" class="text-lg ${isFav ? 'text-amber-400' : 'text-slate-300'}"><i class="fa-solid fa-star"></i></button>
+    </div>`;
+}
+
+function toggleFavRoom(id) {
+    if (db.favorites.includes(id)) db.favorites = db.favorites.filter(x => x !== id);
+    else db.favorites.push(id);
+    saveDB();
+    renderLobby();
+    toast('تم تحديث المفضلة ⭐');
+}
+
+/* ---------------- CLASSIC ROOM LOGIN & NAME ICONS ---------------- */
+function openRoomLogin(roomId) {
+    currentRoom = db.rooms.find(r => r.id === roomId) || db.rooms[0];
+    document.getElementById('loginRoomTitle').textContent = currentRoom.name;
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(SAVED_CREDS_KEY) || 'null');
+        if (saved) {
+            document.getElementById('loginNameInput').value = saved.name || me.name;
+            document.getElementById('loginPassInput').value = saved.pass || '';
+            selectedLoginIcon = saved.icon || me.icon || '☕';
+            setLoginMode(saved.mode || 'reg');
+        } else {
+            document.getElementById('loginNameInput').value = me.name;
+            document.getElementById('loginPassInput').value = '';
+            selectedLoginIcon = me.icon || '☕';
+            setLoginMode('reg');
+        }
+    } catch {
+        document.getElementById('loginNameInput').value = me.name;
+        setLoginMode('reg');
+    }
+
+    document.getElementById('loginRoomPassInput').value = '';
+    document.getElementById('loginSelectedIcon').textContent = selectedLoginIcon;
+    openModal('roomLoginModal');
+}
+
+function setLoginMode(m) {
+    loginMode = m;
+    const map = { reg: 'lmReg', member: 'lmMember', guest: 'lmGuest' };
+    Object.keys(map).forEach(k => {
+        const b = document.getElementById(map[k]);
+        const active = k === m;
+        b.className = active
+            ? 'py-2 rounded-lg transition bg-[#b7deed] text-slate-900 shadow-inner'
+            : 'py-2 rounded-lg transition bg-[#1786b6] text-white/95 hover:bg-[#1379a5]';
+    });
+    document.getElementById('loginPassWrap').classList.toggle('hidden', m === 'guest');
+}
+
+function openIconPicker() {
+    const grid = document.getElementById('iconPickerGrid');
+    grid.innerHTML = NAME_ICONS.map(ic => `
+        <button type="button" onclick="selectNameIcon('${ic}')"
+            class="h-14 rounded-2xl flex items-center justify-center text-3xl border-2 transition ${selectedLoginIcon === ic ? 'border-[#1b95c9] bg-sky-50 shadow-sm scale-105' : 'border-transparent hover:bg-slate-100'}">
+            ${ic}
+        </button>
+    `).join('');
+    openModal('iconPickerModal');
+}
+
+function selectNameIcon(ic) {
+    selectedLoginIcon = ic;
+    document.getElementById('loginSelectedIcon').textContent = ic;
+    closeModal('iconPickerModal');
+    toast(`تم اختيار أيقونة الاسم ${ic}`);
+}
+
+function saveLoginCreds() {
+    const name = document.getElementById('loginNameInput').value.trim();
+    const pass = document.getElementById('loginPassInput').value;
+    localStorage.setItem(SAVED_CREDS_KEY, JSON.stringify({
+        name, pass, icon: selectedLoginIcon, mode: loginMode
+    }));
+    toast('تم حفظ بيانات الدخول والأيقونة 💾');
+}
+
+function confirmEnterRoom() {
+    const nm = document.getElementById('loginNameInput').value.trim();
+    const roomPass = document.getElementById('loginRoomPassInput').value;
+    if (!nm) return toast('اكتب اسم المستخدم أولاً');
+    if (currentRoom.roomPass && roomPass !== currentRoom.roomPass) {
+        return toast('كلمة مرور الغرفة غير صحيحة 🔒');
+    }
+
+    const existing = db.users.find(u => u.name === nm);
+    if (existing) {
+        existing.icon = selectedLoginIcon;
+        me = existing;
+    } else {
+        me = {
+            name: nm,
+            icon: selectedLoginIcon,
+            rank: loginMode === 'guest' ? 'guest' : 'member',
+            royal: false, vip: false, protected: false, camOpen: false,
+            bio: 'عضو جديد في تايم',
+            color: db.personalSettings.color,
+            avatar: 'https://placehold.co/96x96/1d4ed8/ffffff?text=U',
+            cover: ''
+        };
+        db.users.push(me);
+    }
+    db.logs.unshift({ name: me.name, country: 'العراق', id: Math.floor(1000+Math.random()*9000), ip: 'IP-LOCAL', enter: timeStr(), status: 'متصل الآن', device: 'أندرويد' });
+    saveDB();
+    closeModal('roomLoginModal');
+    document.getElementById('lobbyScreen').classList.add('hidden');
+    document.getElementById('roomScreen').classList.remove('hidden');
+    document.getElementById('roomScreen').classList.add('flex');
+    renderChat();
+    renderRoyalUsers();
+    updateMicPill();
+}
+
+function exitRoom() {
+    closeModal('roomSideMenu');
+    document.getElementById('roomScreen').classList.add('hidden');
+    document.getElementById('lobbyScreen').classList.remove('hidden');
+    renderLobby();
+}
+
+/* ---------------- ROOM CHAT (ROYAL BLUE THEME, LEFT SIDEBAR BORDER, GRAY NAME BG, RIGHT TIME) ---------------- */
+function renderChat() {
+    const feed = document.getElementById('chatFeed');
+    feed.innerHTML = db.messages.map((m, idx) => {
+        if (m.kind === 'banner') {
+            return `<div class="action-banner text-center text-[13px] font-bold py-1.5 px-3">${m.text}</div>`;
+        }
+        const uObj = db.users.find(x => x.name === m.user);
+        const rank = uObj?.rank || 'guest';
+        const borderColor = RANK_COLORS[rank] || '#94a3b8';
+        const isRoyal = Boolean(uObj && uObj.royal === true);
+        const royalCrown = isRoyal ? `<i class="fa-solid fa-crown text-amber-400 text-[12px]" title="ملكي"></i>` : '';
+        const camBadge = uObj?.camOpen ? `<span class="pink-cam-badge" title="يفتح كامرة 4K"><i class="fa-solid fa-video"></i></span>` : '';
+        const userIcon = m.icon || uObj?.icon || '👤';
+        const msgColor = m.color || uObj?.color || '#111827';
+
+        let bodyContent = m.isHTML ? (m.text || '') : (m.text || '');
+        let bodyHTML = `<div class="font-bold leading-snug break-words px-2 py-1" dir="auto" style="color:${msgColor};font-size:${db.personalSettings.size}px">${bodyContent}</div>`;
+
+        if (m.kind === 'image' && m.image) {
+            bodyHTML = `<div class="px-2 py-1.5"><img src="${m.image}" class="max-w-[220px] max-h-[240px] rounded-xl object-cover border border-slate-200 shadow-sm" alt="صورة عامة"></div>`;
+        } else if (m.kind === 'temp_photo') {
+            if (m.destroyed) {
+                bodyHTML = `
+                    <div class="px-2 py-1.5">
+                        <div class="inline-flex items-center gap-2 bg-slate-100 border border-slate-300 text-slate-500 text-xs font-extrabold px-3 py-2 rounded-xl">
+                            <i class="fa-solid fa-lock text-slate-400"></i>
+                            <span>تم تدمير الصورة تلقائياً 🔒</span>
+                        </div>
+                    </div>`;
+            } else {
+                bodyHTML = `
+                    <div class="px-2 py-1.5">
+                        <div onclick="event.stopPropagation()"
+                             onmousedown="openTempPhotoViewer(${idx})"
+                             ontouchstart="openTempPhotoViewer(${idx})"
+                             class="max-w-[245px] bg-slate-900 text-white rounded-xl p-3 flex items-center justify-between gap-2.5 border border-rose-500/60 shadow-md cursor-pointer no-select-protect">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-9 h-9 rounded-full bg-rose-600/25 text-rose-400 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-shield-halved text-lg"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-rose-300 truncate">صورة مؤقتة مؤمنة</div>
+                                    <div class="text-[11px] text-slate-300 font-bold">اضغط مطولاً للعرض</div>
+                                </div>
+                            </div>
+                            <span class="bg-rose-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0">${m.ttl || 10}s</span>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        return `
+        <div onclick="openUserContext('${m.user.replace(/'/g,"\\'")}')" dir="ltr" class="chat-row bg-white hover:bg-slate-50 cursor-pointer" style="border-left: 4px solid ${borderColor};">
+            <!-- Gray Header Strip behind Member Name, Icon, Royal Crown & Right Time -->
+            <div class="bg-[#f1f5f9] px-2.5 py-1 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-base leading-none shrink-0">${userIcon}</span>
+                    <span class="font-extrabold text-[14px] text-slate-900 truncate">${m.user}</span>
+                    ${royalCrown}
+                    ${camBadge}
+                </div>
+                <span class="text-[11px] text-slate-500 font-semibold shrink-0" dir="rtl">${m.time}</span>
+            </div>
+            <!-- Message Content -->
+            ${bodyHTML}
+        </div>`;
+    }).join('');
+    feed.scrollTop = feed.scrollHeight;
+}
+
+function sendMessage() {
+    const inp = document.getElementById('chatInput');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    db.messages.push({
+        kind: 'msg',
+        user: me.name,
+        icon: me.icon || selectedLoginIcon || '☕',
+        text: txt,
+        color: me.color || db.personalSettings.color,
+        time: timeStr(),
+        crown: me.royal ? '👑' : ''
+    });
+    inp.value = '';
+    saveDB();
+    renderChat();
+}
+function clearChatMessages() {
+    db.messages = [];
+    saveDB();
+    renderChat();
+    toast('تم مسح النص');
+}
+function toggleEmojiBar() { document.getElementById('emojiBar').classList.toggle('hidden'); }
+function addEmoji(e) { document.getElementById('chatInput').value += e; }
+
+function toggleUsersDrawer(show) {
+    const drawer = document.getElementById('usersDrawer');
+    if (!drawer) return;
+    if (show) {
+        renderRoyalUsers();
+        drawer.classList.remove('hidden');
+        requestAnimationFrame(() => drawer.classList.add('drawer-open'));
+    } else {
+        drawer.classList.remove('drawer-open');
+        setTimeout(() => {
+            if (!drawer.classList.contains('drawer-open')) drawer.classList.add('hidden');
+        }, 260);
+    }
+}
+
+function toggleUcmSubmenu(menuId, arrowId) {
+    const menu = document.getElementById(menuId);
+    const arrow = document.getElementById(arrowId);
+    if (!menu) return;
+    const isHidden = menu.classList.toggle('hidden');
+    if (arrow) arrow.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+function renderRoyalUsers() {
+    document.getElementById('roomUsersBadge').textContent = currentRoom?.usersCount || 122;
+    document.getElementById('drawerCount').textContent = db.users.length;
+    const sorted = [...db.users].sort((a,b) => (RANK_POWER[b.rank]||1) - (RANK_POWER[a.rank]||1));
+    document.getElementById('royalUsersList').innerHTML = sorted.map(u => {
+        const isQueued = db.mic.queue.includes(u.name);
+        const isSpeaking = db.mic.speaker === u.name || (db.mic.coSpeakers || []).includes(u.name);
+        const isRoyal = u.royal === true;
+        const bgStyle = isRoyal
+            ? `background:${u.cover || 'linear-gradient(135deg,#bae6fd,#e0f2fe,#fef3c7)'}`
+            : 'background:#ffffff';
+        const ribbon = isRoyal
+            ? `<div class="ribbon-badge bg-[#facc15] text-white w-9 h-12 flex items-start justify-center pt-2 shadow-sm"><i class="fa-solid fa-crown text-[15px]"></i></div>`
+            : '';
+        const nameColor = isRoyal ? (u.color || RANK_COLORS[u.rank] || '#111827') : '#111827';
+        return `
+        <div onclick="openUserContext('${u.name.replace(/'/g,"\\'")}')" dir="ltr" class="relative h-[74px] px-2.5 flex items-center justify-between overflow-hidden cursor-pointer border-b border-slate-200/80" style="${bgStyle}">
+            ${isRoyal ? `<div class="absolute inset-0 royal-card-overlay"></div>` : ''}
+            <div class="relative z-10 flex items-center gap-3 min-w-0 flex-1">
+                <div class="relative shrink-0">
+                    <img src="${u.avatar || 'https://placehold.co/64x64/1d4ed8/ffffff?text=U'}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm">
+                    <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full ${isSpeaking ? 'bg-emerald-500' : 'bg-rose-500'} border-2 border-white flex items-center justify-center text-[8px] text-white">
+                        <i class="fa-solid ${isSpeaking ? 'fa-microphone' : 'fa-minus'}"></i>
+                    </span>
+                </div>
+                <div dir="rtl" class="min-w-0 flex-1 text-right">
+                    <div class="flex items-center justify-end gap-1.5 font-extrabold text-[17px] leading-tight truncate" style="color:${nameColor}">
+                        ${u.camOpen ? `<span class="pink-cam-badge" title="يفتح كامرة 4K"><i class="fa-solid fa-video"></i></span>` : ''}
+                        <span class="truncate">${u.name}</span>
+                        <span class="text-sm leading-none">${u.icon || ''}</span>
+                    </div>
+                    <div class="text-[12px] text-slate-500 font-bold truncate mt-0.5">${u.bio || RANK_LABELS[u.rank]}</div>
+                </div>
+            </div>
+            <div class="relative z-10 flex items-center gap-1.5 shrink-0 h-full ml-1.5">
+                ${isQueued ? `<span class="text-lg" title="في سرى المايك">✋</span>` : ''}
+                ${isSpeaking ? `<i class="fa-solid fa-microphone text-emerald-600 text-base"></i>` : ''}
+                <div class="self-start">${ribbon}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ---------------- MIC QUEUE ---------------- */
+function updateMicPill() {
+    const isFree = !db.mic.speaker;
+    const mm = String(Math.floor(db.mic.secondsLeft / 60)).padStart(2,'0');
+    const ss = String(db.mic.secondsLeft % 60).padStart(2,'0');
+    const co = (db.mic.coSpeakers || []).length ? ` + ${db.mic.coSpeakers[0]}` : '';
+    document.getElementById('micSpeakerName').textContent = isFree ? 'المايك حر' : (db.mic.speaker + co);
+    document.getElementById('micTimerText').textContent = isFree ? '--:--' : (db.mic.openTime ? 'مفتوح ∞' : `${mm}:${ss}`);
+    const pill = document.getElementById('micPill');
+    pill.classList.toggle('border-red-500', db.mic.muted);
+    document.getElementById('micMuteBadge').classList.toggle('hidden', !db.mic.muted);
+    const dot = document.getElementById('micQueueDot');
+    dot.classList.toggle('hidden', db.mic.queue.length === 0);
+    dot.textContent = db.mic.queue.length;
+    document.getElementById('queueCountTxt').textContent = `السرى: ${db.mic.queue.length}`;
+}
+function toggleMicMute() {
+    db.mic.muted = !db.mic.muted;
+    updateMicPill();
+    toast(db.mic.muted ? 'تم كتم الصوت (مكتوم)' : 'تم فتح الصوت');
+}
+function toggleMyHand() {
+    if (!db.mic.speaker) {
+        db.mic.speaker = me.name;
+        db.mic.openTime = false;
+        db.mic.coSpeakers = [];
+        db.mic.secondsLeft = currentRoom?.micSec?.[me.rank] || 300;
+        announceAction(`صعد ${me.name} على المايك`, 'استلام المايك', me.name);
+        return;
+    }
+    if (db.mic.speaker === me.name) { passMicToNext(false); return; }
+    if (db.mic.queue.includes(me.name)) {
+        db.mic.queue = db.mic.queue.filter(n => n !== me.name);
+        toast('تم إنزال يدك من السرى');
+    } else {
+        db.mic.queue.push(me.name);
+        toast('تم رفع يدك ودخول سرى المايك ✋');
+    }
+    saveDB();
+    updateMicPill();
+    renderRoyalUsers();
+}
+function passMicToNext(auto) {
+    if (db.mic.queue.length > 0) {
+        const nextName = db.mic.queue.shift();
+        const u = db.users.find(x => x.name === nextName);
+        db.mic.speaker = nextName;
+        db.mic.coSpeakers = [];
+        db.mic.openTime = false;
+        db.mic.secondsLeft = currentRoom?.micSec?.[u?.rank || 'member'] || 300;
+        announceAction(`انتهى الوقت وصعد ${nextName} على المايك`, 'تحويل المايك', nextName);
+    } else {
+        db.mic.speaker = null;
+        db.mic.coSpeakers = [];
+        db.mic.openTime = false;
+        db.mic.secondsLeft = 0;
+        if (auto) announceAction('أصبح المايك حراً', 'مايك حر', 'الجميع');
+    }
+    saveDB();
+    updateMicPill();
+    renderRoyalUsers();
+}
+function announceAction(text, actionLabel, targetName) {
+    db.messages.push({ kind: 'banner', text });
+    db.modReports.unshift({ actor: me.name, action: actionLabel, target: targetName || 'الجميع', time: timeStr() });
+    saveDB();
+    renderChat();
+    renderRoyalUsers();
+    updateMicPill();
+}
+
+/* ---------------- USER CONTEXT MENU ---------------- */
+function openUserContext(name) {
+    selectedUser = name;
+    document.getElementById('ucmHeaderName').textContent = name;
+    const tUser = db.users.find(x => x.name === name);
+    const watchBtn = document.getElementById('ucmWatchCamBtn');
+    if (watchBtn) {
+        const isCamOn = Boolean(tUser && tUser.camOpen === true);
+        watchBtn.classList.toggle('hidden', !isCamOn);
+        watchBtn.style.display = isCamOn ? 'flex' : 'none';
+    }
+    ['ucmMicSubmenu', 'ucmAdminSubmenu'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+    ['ucmMicArrow', 'ucmAdminArrow'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.transform = 'rotate(0deg)';
+    });
+    openModal('userContextMenu');
+}
+function ucmAction(act) {
+    closeModal('userContextMenu');
+    const target = selectedUser;
+    if (!target) return;
+    const tUser = db.users.find(x => x.name === target);
+    const myPow = RANK_POWER[me.rank] || 1;
+    const tPow = RANK_POWER[tUser?.rank || 'guest'] || 1;
+
+    if (act === 'watchCam') {
+        if (!tUser || tUser.camOpen !== true) return;
+        requestWatchCam(me.name, target);
+        return;
+    } else if (act === 'copy') {
+        const ta = document.createElement('textarea');
+        ta.value = target;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('تم نسخ الاسم ✅');
+    } else if (act === 'private') {
+        toast(`فتح محادثة خاصة مع ${target}`);
+    } else if (act === 'profile') {
+        openProfile(target);
+    } else if (act === 'attention') {
+        announceAction(`تم لفت انتباه ${target} بواسطة ${me.name}`, 'لفت انتباه', target);
+    } else if (act === 'ignore') {
+        toast(`تم تجاهل ${target}`);
+    } else if (act === 'report') {
+        toast(`تم الإبلاغ عن ${target}`);
+    } else if (act === 'giveMic') {
+        db.mic.speaker = target; db.mic.openTime = false; db.mic.coSpeakers = [];
+        db.mic.secondsLeft = currentRoom?.micSec?.[tUser?.rank || 'member'] || 300;
+        announceAction(`تم إعطاء المايك لـ ${target} بواسطة ${me.name}`, 'إعطاء المايك', target);
+    } else if (act === 'coTalk') {
+        if (!db.mic.speaker) {
+            db.mic.speaker = target; db.mic.coSpeakers = [];
+            db.mic.secondsLeft = currentRoom?.micSec?.[tUser?.rank || 'member'] || 300;
+            announceAction(`صعد ${target} على المايك بواسطة ${me.name}`, 'تحدث مشترك', target);
+            return;
+        }
+        if (db.mic.speaker === target || (db.mic.coSpeakers || []).includes(target)) return toast('موجود بالفعل على المايك');
+        if ((db.mic.coSpeakers || []).length >= 1) return toast('التحدث المشترك يسمح باسمين فقط ⚠️');
+        db.mic.coSpeakers = [target];
+        announceAction(`تم تفعيل تحدث مشترك بين ${db.mic.speaker} و ${target} بواسطة ${me.name}`, 'تحدث مشترك', `${db.mic.speaker} + ${target}`);
+    } else if (act === 'dropMicUser') {
+        if (db.mic.speaker === target) { db.mic.speaker = null; db.mic.openTime = false; db.mic.secondsLeft = 0; db.mic.coSpeakers = []; }
+        else { db.mic.coSpeakers = []; db.mic.queue = db.mic.queue.filter(n => n !== target); }
+        announceAction(`تم سحب المايك من ${target} بواسطة ${me.name}`, 'سحب المايك', target);
+    } else if (act === 'dropMicAll') {
+        db.mic.speaker = null; db.mic.openTime = false; db.mic.secondsLeft = 0; db.mic.queue = []; db.mic.coSpeakers = [];
+        announceAction(`تم سحب المايك من الجميع بواسطة ${me.name}`, 'سحب المايك من الجميع', 'الجميع');
+    } else if (act === 'renewMic') {
+        if (!db.mic.speaker) db.mic.speaker = target;
+        db.mic.openTime = false;
+        db.mic.secondsLeft = currentRoom?.micSec?.[tUser?.rank || 'member'] || 300;
+        announceAction(`تم تجديد وقت مايك ${db.mic.speaker} بواسطة ${me.name}`, 'تجديد وقت المايك', db.mic.speaker);
+    } else if (act === 'openMicTime') {
+        if (!db.mic.speaker) db.mic.speaker = target;
+        db.mic.openTime = true;
+        announceAction(`تم تفعيل وقت مفتوح لـ ${db.mic.speaker} بواسطة ${me.name}`, 'وقت مفتوح', db.mic.speaker);
+    } else if (act === 'kick') {
+        if (tPow > myPow) return toast('لا يمكنك طرد رتبة أعلى منك 🛡️');
+        db.users = db.users.filter(x => x.name !== target);
+        db.mic.queue = db.mic.queue.filter(n => n !== target);
+        if (db.mic.speaker === target) { db.mic.speaker = null; db.mic.secondsLeft = 0; }
+        announceAction(`تم طرد ${target} بواسطة ${me.name}`, 'طرد', target);
+    } else if (act === 'ban1h' || act === 'ban1m' || act === 'ban1y') {
+        if (tPow > myPow) return toast('لا يمكنك حظر رتبة أعلى منك 🛡️');
+        const dur = act === 'ban1h' ? 'ساعة' : act === 'ban1m' ? 'شهر' : 'سنة';
+        db.bans.unshift({ name: target, country: 'العراق', id: Math.floor(1000+Math.random()*9000), ip: 'IP-BAN', by: me.name, duration: dur, time: new Date().toLocaleString('en-GB'), active: true });
+        db.users = db.users.filter(x => x.name !== target);
+        db.mic.queue = db.mic.queue.filter(n => n !== target);
+        if (db.mic.speaker === target) { db.mic.speaker = null; db.mic.secondsLeft = 0; }
+        announceAction(`تم حظر ${target} لمدة ${dur} بواسطة ${me.name}`, `حظر (${dur})`, target);
+    }
+}
+
+/* ---------------- PROFILE & EDIT PROFILE ---------------- */
+function openProfile(name) {
+    const u = db.users.find(x => x.name === name) || me;
+    document.getElementById('profHeaderName').textContent = u.name;
+    document.getElementById('profName').textContent = `${u.icon || ''} ${u.name}`;
+    document.getElementById('profBio').textContent = u.bio || '';
+    document.getElementById('profAvatar').src = u.avatar || 'https://placehold.co/100x100/1d4ed8/ffffff?text=T';
+    if (u.cover && u.cover.startsWith('data:')) {
+        document.getElementById('profCover').style.backgroundImage = `url(${u.cover})`;
+    } else {
+        document.getElementById('profCover').style.background = u.cover || 'linear-gradient(135deg,#3b502a,#1f2e18)';
+    }
+    openModal('profileModal');
+}
+function sendQuickGift() { toast('تم إرسال هدية 🎁 بنجاح'); }
+function openEditProfileModal() {
+    document.getElementById('epAvatarPreview').src = me.avatar || 'https://placehold.co/80x80/1d4ed8/ffffff?text=T';
+    document.getElementById('epNameInput').value = me.name;
+    document.getElementById('epNameInput').disabled = !!me.protected;
+    document.getElementById('epLockBadge').classList.toggle('hidden', !me.protected);
+    document.getElementById('epBioInput').value = me.bio || '';
+    document.getElementById('epColorInput').value = me.color || '#1e3a8a';
+    document.getElementById('epSizeInput').value = db.personalSettings.size || 15;
+    document.getElementById('epSizeLabel').textContent = db.personalSettings.size || 15;
+    document.getElementById('epRankBadges').textContent = `${RANK_LABELS[me.rank] || 'عضو'} ${me.royal ? '• ملكي 👑' : ''} ${me.protected ? '• محمي 🛡️' : ''}`;
+    openModal('editProfileModal');
+}
+function handleImageUpload(ev, kind) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        if (kind === 'avatar') {
+            me.avatar = reader.result;
+            document.getElementById('epAvatarPreview').src = reader.result;
+        } else {
+            me.cover = reader.result;
+            document.getElementById('epCoverPreview').style.backgroundImage = `url(${reader.result})`;
+        }
+    };
+    reader.readAsDataURL(file);
+}
+function saveMyProfile() {
+    if (!me.protected) me.name = document.getElementById('epNameInput').value.trim() || me.name;
+    me.bio = document.getElementById('epBioInput').value.trim();
+    me.color = document.getElementById('epColorInput').value;
+    db.personalSettings.size = parseInt(document.getElementById('epSizeInput').value) || 15;
+    db.personalSettings.color = me.color;
+    const idx = db.users.findIndex(u => u.name === me.name);
+    if (idx >= 0) db.users[idx] = me;
+    saveDB();
+    closeModal('editProfileModal');
+    renderRoyalUsers();
+    renderChat();
+    toast('تم حفظ ملفك الشخصي ✅');
+}
+
+/* ---------------- SETTINGS ---------------- */
+function openSettingsScreen() {
+    document.getElementById('setBold').checked = db.personalSettings.bold;
+    document.getElementById('setColor').value = db.personalSettings.color;
+    document.getElementById('setSize').value = db.personalSettings.size;
+    updateFontPreview();
+    openModal('settingsScreen');
+}
+function updateFontPreview() {
+    const el = document.getElementById('fontPreviewTxt');
+    el.style.color = document.getElementById('setColor').value;
+    el.style.fontSize = document.getElementById('setSize').value + 'px';
+    el.style.fontWeight = document.getElementById('setBold').checked ? '800' : '400';
+}
+function saveAppSettings() {
+    db.personalSettings.bold = document.getElementById('setBold').checked;
+    db.personalSettings.color = document.getElementById('setColor').value;
+    db.personalSettings.size = parseInt(document.getElementById('setSize').value);
+    saveDB();
+    closeModal('settingsScreen');
+    renderChat();
+    toast('تم حفظ الإعدادات ✅');
+}
+
+/* ---------------- ROOM ADMIN ---------------- */
+function openRoomAdminModal() {
+    openModal('roomAdminModal');
+    switchAdminTab('info');
+}
+function switchAdminTab(tab) {
+    document.querySelectorAll('.atab-btn').forEach(b => {
+        b.className = `atab-btn w-9 h-9 rounded-full flex items-center justify-center ${b.dataset.atab===tab ? 'bg-sky-500 text-white' : 'bg-white/15 text-white'}`;
+    });
+    const body = document.getElementById('roomAdminBody');
+    if (tab === 'info') {
+        body.innerHTML = `<div class="bg-white rounded-2xl p-4 shadow-sm border space-y-2.5 text-sm font-bold">
+            <div class="flex justify-between border-b pb-2"><span class="text-slate-500">اسم الغرفة</span><span>${currentRoom.name}</span></div>
+            <div class="flex justify-between border-b pb-2"><span class="text-slate-500">المالك</span><span>${currentRoom.owner}</span></div>
+            <div class="flex justify-between border-b pb-2"><span class="text-slate-500">السعة</span><span>${currentRoom.capacity}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">تاريخ الانتهاء</span><span>${currentRoom.expiry}</span></div>
+        </div>`;
+    } else if (tab === 'accounts') {
+        body.innerHTML = db.users.map(u => `
+            <div class="bg-white rounded-xl p-3 border flex items-center justify-between">
+                <div><div class="font-extrabold text-sm" style="color:${RANK_COLORS[u.rank]}">${u.name}</div><div class="text-xs text-slate-500">${RANK_LABELS[u.rank]}</div></div>
+                <select onchange="changeUserRank('${u.name.replace(/'/g,"\\'")}', this.value)" class="border rounded-lg px-2 py-1 text-xs font-bold">
+                    ${Object.keys(RANK_LABELS).map(r => `<option value="${r}" ${u.rank===r?'selected':''}>${RANK_LABELS[r]}</option>`).join('')}
+                </select>
+            </div>`).join('');
+    } else if (tab === 'settings') {
+        body.innerHTML = `<div class="bg-white rounded-2xl p-4 border space-y-3">
+            <label class="block text-xs font-bold text-slate-600">رسالة الترحيب</label>
+            <input id="raWelcome" value="${currentRoom.welcome}" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-slate-600">مدة المايك بالثواني لكل رتبة (افتراضي 300 = 5 دقائق)</label>
+            <div class="grid grid-cols-2 gap-2">
+                ${['guest','member','admin','sadmin','master','root'].map(r => `
+                <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border">
+                    <span class="text-xs font-bold">${RANK_LABELS[r]}</span>
+                    <input id="micSec_${r}" type="number" value="${currentRoom.micSec?.[r] || 300}" class="w-16 border rounded px-1 py-0.5 text-xs text-center font-bold">
+                </div>`).join('')}
+            </div>
+            <button onclick="saveRoomAdminSettings()" class="w-full bg-room text-white font-bold py-2.5 rounded-xl">حفظ الإعدادات</button>
+        </div>`;
+    } else if (tab === 'bans') {
+        body.innerHTML = db.bans.length ? db.bans.map((b, i) => `
+            <div class="bg-white rounded-xl p-3 border flex items-center justify-between">
+                <div class="text-xs font-bold">
+                    <div class="text-sm font-extrabold text-slate-800">${b.name} (${b.duration})</div>
+                    <div class="text-slate-500">بواسطة: ${b.by} • ${b.time}</div>
+                </div>
+                <button onclick="unbanUser(${i})" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">فك الحظر</button>
+            </div>`).join('') : '<div class="text-center text-slate-400 p-6 font-bold">لا يوجد محظورون</div>';
+    } else if (tab === 'logs') {
+        body.innerHTML = db.logs.map(l => `
+            <div class="bg-white rounded-xl p-3 border text-xs font-bold flex justify-between">
+                <div><div class="text-sm text-slate-800">${l.name}</div><div class="text-slate-500">${l.device} • ${l.enter}</div></div>
+                <span class="text-emerald-600">${l.status}</span>
+            </div>`).join('');
+    } else if (tab === 'reports') {
+        body.innerHTML = db.modReports.map(r => `
+            <div class="bg-white rounded-xl p-3 border text-xs font-bold">
+                <div class="text-slate-800">${r.actor} ← <span class="text-[#1d4ed8]">${r.action}</span> (${r.target})</div>
+                <div class="text-slate-400 mt-0.5">${r.time}</div>
+            </div>`).join('');
+    }
+}
+function changeUserRank(name, newRank) {
+    const u = db.users.find(x => x.name === name);
+    if (u) { u.rank = newRank; saveDB(); renderRoyalUsers(); toast(`تم تغيير رتبة ${name} إلى ${RANK_LABELS[newRank]}`); }
+}
+function saveRoomAdminSettings() {
+    currentRoom.welcome = document.getElementById('raWelcome').value;
+    if (!currentRoom.micSec) currentRoom.micSec = {};
+    ['guest','member','admin','sadmin','master','root'].forEach(r => {
+        currentRoom.micSec[r] = parseInt(document.getElementById('micSec_' + r).value) || 300;
+    });
+    saveDB();
+    toast('تم حفظ إعدادات الغرفة ووقت المايك ✅');
+}
+function unbanUser(i) {
+    const b = db.bans.splice(i, 1)[0];
+    saveDB();
+    switchAdminTab('bans');
+    toast(`تم فك الحظر عن ${b.name}`);
+}
+
+/* ---------------- ISOLATED SERVER & SALES PANEL ---------------- */
+function loginToServer() {
+    const u = document.getElementById('srvUser').value.trim();
+    const p = document.getElementById('srvPass').value.trim();
+    if (u === 'admin' && p === '1234') {
+        closeModal('serverLoginModal');
+        openModal('serverPanelModal');
+        switchServerTab('rooms');
+    } else {
+        toast('بيانات الدخول غير صحيحة (admin / 1234)');
+    }
+}
+function switchServerTab(tab) {
+    const body = document.getElementById('serverPanelBody');
+    if (tab === 'rooms') {
+        body.innerHTML = `<div class="bg-white rounded-2xl p-4 border space-y-2.5">
+            <div class="font-extrabold text-sm">إنشاء / بيع غرفة جديدة</div>
+            <input id="srvRoomName" placeholder="اسم الغرفة" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <input id="srvRoomOwner" placeholder="اسم المالك" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <select id="srvRoomCountry" class="w-full border rounded-xl px-3 py-2 text-sm font-bold">
+                ${COUNTRIES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}
+            </select>
+            <button onclick="createSoldRoom()" class="w-full bg-lobby text-white font-bold py-2.5 rounded-xl">إنشاء وتفعيل الغرفة</button>
+        </div>
+        <div class="space-y-2">${db.sales.map(s=>`<div class="bg-white p-3 rounded-xl border text-xs font-bold flex justify-between"><span>${s.item} (${s.buyer})</span><span class="text-emerald-600">${s.price}</span></div>`).join('')}</div>`;
+    } else if (tab === 'files') {
+        body.innerHTML = `<div class="bg-white rounded-2xl p-4 border space-y-2.5">
+            <div class="font-extrabold text-sm">تفعيل ملف ملكي / محمي / روت</div>
+            <input id="srvTargetName" placeholder="اسم العضو" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <select id="srvFileType" class="w-full border rounded-xl px-3 py-2 text-sm font-bold">
+                <option value="royal">ملف ملكي 👑</option>
+                <option value="vip">شارة VIP</option>
+                <option value="protected">حماية اسم (محمي) 🛡️</option>
+                <option value="root">روت إدارة عامة ⭐</option>
+            </select>
+            <button onclick="grantFile()" class="w-full bg-amber-500 text-slate-900 font-extrabold py-2.5 rounded-xl">تفعيل فوري</button>
+        </div>`;
+    } else {
+        body.innerHTML = `<div class="bg-white rounded-2xl p-4 border space-y-3">
+            <div class="font-extrabold text-sm">النسخ الاحتياطي والاستعادة (JSON)</div>
+            <button onclick="exportBackupJSON()" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl">تصدير نسخة احتياطية JSON</button>
+            <label class="block w-full bg-slate-200 text-slate-800 text-center font-bold py-2.5 rounded-xl cursor-pointer">
+                استيراد نسخة احتياطية JSON
+                <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+            </label>
+        </div>`;
+    }
+}
+function createSoldRoom() {
+    const name = document.getElementById('srvRoomName').value.trim();
+    const owner = document.getElementById('srvRoomOwner').value.trim() || 'عضو';
+    const country = document.getElementById('srvRoomCountry').value;
+    if (!name) return toast('اكتب اسم الغرفة');
+    db.rooms.unshift({ id: 'r' + Date.now(), country, name, owner, capacity: 150, expiry: '2027/12/30', usersCount: 1, featured: true, roomPass: '', welcome: 'أهلاً بك يا %NEWUSER%', micSec: { root:300, master:300, sadmin:300, admin:300, member:300, guest:300 } });
+    db.sales.unshift({ item: `غرفة ${name}`, type: 'غرفة', buyer: owner, price: '$25', date: new Date().toLocaleDateString('en-GB') });
+    saveDB();
+    switchServerTab('rooms');
+    renderLobby();
+    toast('تم إنشاء وتفعيل الغرفة بنجاح ✅');
+}
+function grantFile() {
+    const nm = document.getElementById('srvTargetName').value.trim();
+    const tp = document.getElementById('srvFileType').value;
+    if (!nm) return toast('اكتب اسم العضو');
+    let u = db.users.find(x => x.name === nm);
+    if (!u) { u = { name: nm, icon: '☕', rank: 'member', royal: false, vip: false, protected: false, camOpen: false, bio: 'عضو مميز', color: '#1d4ed8', avatar: 'https://placehold.co/96x96/1d4ed8/ffffff?text=T', cover: '' }; db.users.push(u); }
+    if (tp === 'royal') u.royal = true;
+    if (tp === 'vip') u.vip = true;
+    if (tp === 'protected') u.protected = true;
+    if (tp === 'root') u.rank = 'root';
+    saveDB();
+    renderRoyalUsers();
+    toast(`تم التفعيل بنجاح لـ ${nm} ✅`);
+}
+function exportBackupJSON() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'TiME-server-backup.json';
+    a.click();
+    toast('تم تصدير النسخة الاحتياطية JSON');
+}
+function importBackupJSON(ev) {
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+        try {
+            db = JSON.parse(r.result);
+            saveDB();
+            renderLobby();
+            toast('تمت استعادة النسخة الاحتياطية بنجاح ✅');
+        } catch { toast('ملف JSON غير صالح'); }
+    };
+    r.readAsText(f);
+}
+
+/* ---------------- TWO-WAY 4K CAMERA SYSTEM ---------------- */
+let myCamStream = null;
+let myCamFacing = 'user';
+let myCamOpen = false;
+let camViewers = [];
+let camPendingQueue = [];
+let currentViewerHost = null;
+
+function toggleMyCamera() {
+    if (myCamOpen) stopMyCamera();
+    else startMyCamera();
+}
+
+async function openLocalMediaStream(facing) {
+    const videoEl = document.getElementById('localCamVideo');
+    const fallbackEl = document.getElementById('localCamFallback');
+    const facingBadge = document.getElementById('camFacingBadge');
+    if (facingBadge) facingBadge.textContent = facing === 'user' ? 'أمامية' : 'خلفية';
+
+    if (myCamStream) {
+        myCamStream.getTracks().forEach(t => t.stop());
+        myCamStream = null;
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+            myCamStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: facing, width: { ideal: 3840 }, height: { ideal: 2160 } },
+                audio: false
+            });
+            if (videoEl) {
+                videoEl.srcObject = myCamStream;
+                videoEl.classList.remove('hidden');
+            }
+            if (fallbackEl) fallbackEl.classList.add('hidden');
+            return;
+        } catch (err) {
+            // Fallback preview when camera permission is unavailable
+        }
+    }
+    if (videoEl) videoEl.classList.add('hidden');
+    if (fallbackEl) fallbackEl.classList.remove('hidden');
+}
+
+async function switchCameraFacing() {
+    myCamFacing = myCamFacing === 'user' ? 'environment' : 'user';
+    await openLocalMediaStream(myCamFacing);
+    toast(myCamFacing === 'user' ? 'تم التبديل إلى الكاميرا الأمامية' : 'تم التبديل إلى الكاميرا الخلفية');
+}
+
+async function startMyCamera() {
+    myCamOpen = true;
+    me.camOpen = true;
+    const idx = db.users.findIndex(u => u.name === me.name);
+    if (idx >= 0) db.users[idx].camOpen = true;
+    saveDB();
+
+    document.getElementById('broadcasterCamBar').classList.remove('hidden');
+    document.getElementById('broadcasterCamBar').classList.add('flex');
+    const sideBtn = document.getElementById('sideMenuCamBtn');
+    if (sideBtn) sideBtn.querySelector('span').textContent = 'إغلاق الكامرة';
+
+    await openLocalMediaStream(myCamFacing);
+    renderChat();
+    renderRoyalUsers();
+    renderCamViewers();
+    renderCamRequestStrip();
+    toast('تم تشغيل الكامرة بدقة 4K 🎥');
+}
+
+function stopMyCamera() {
+    myCamOpen = false;
+    me.camOpen = false;
+    const idx = db.users.findIndex(u => u.name === me.name);
+    if (idx >= 0) db.users[idx].camOpen = false;
+    if (myCamStream) {
+        myCamStream.getTracks().forEach(t => t.stop());
+        myCamStream = null;
+    }
+    camViewers = [];
+    camPendingQueue = [];
+    document.getElementById('broadcasterCamBar').classList.add('hidden');
+    document.getElementById('broadcasterCamBar').classList.remove('flex');
+    document.getElementById('camRequestStrip').classList.add('hidden');
+    const sideBtn = document.getElementById('sideMenuCamBtn');
+    if (sideBtn) sideBtn.querySelector('span').textContent = 'تشغيل الكامرة (4K)';
+    saveDB();
+    renderChat();
+    renderRoyalUsers();
+    toast('تم إغلاق الكامرة');
+}
+
+function requestWatchCam(requesterName, targetOwnerName) {
+    currentViewerHost = targetOwnerName;
+    document.getElementById('viewerCamHostName').textContent = targetOwnerName;
+    document.getElementById('viewerCamStatusBar').textContent = 'جاري الطلب ...';
+    document.getElementById('viewerCamStatusBar').className = 'bg-[#efefef] border-t border-slate-200 px-3 py-2 text-center text-sm font-bold text-slate-700';
+    document.getElementById('viewerCamBody').className = 'relative h-64 bg-white flex flex-col items-center justify-center p-3 overflow-hidden';
+    document.getElementById('viewerCamBody').innerHTML = `<div class="cam-spinner"></div>`;
+    document.getElementById('viewerCamModal').classList.remove('hidden');
+
+    if (targetOwnerName === me.name && myCamOpen) {
+        const cleanName = (requesterName || '').trim();
+        if (!cleanName) return;
+        const isBanned = db.bans && db.bans.some(b => b.active && b.name === cleanName);
+        if (isBanned) {
+            toast(`المستخدم ${cleanName} محظور من الغرفة`);
+            closeViewerCamModal();
+            return;
+        }
+        if (!camViewers.includes(cleanName) && !camPendingQueue.includes(cleanName)) {
+            camPendingQueue.push(cleanName);
+            renderCamRequestStrip();
+            toast(`طلب مشاهدة كامرة من ${cleanName}`);
+        }
+    }
+}
+
+function renderCamRequestStrip() {
+    const strip = document.getElementById('camRequestStrip');
+    const nameEl = document.getElementById('camRequesterName');
+    const badgeEl = document.getElementById('camQueueBadge');
+    if (!strip || !nameEl || !badgeEl) return;
+
+    if (camPendingQueue.length === 0) {
+        strip.classList.add('hidden');
+        return;
+    }
+    nameEl.textContent = camPendingQueue[0];
+    if (camPendingQueue.length > 1) {
+        badgeEl.textContent = `+${camPendingQueue.length - 1}`;
+        badgeEl.classList.remove('hidden');
+    } else {
+        badgeEl.classList.add('hidden');
+    }
+    strip.classList.remove('hidden');
+}
+
+function respondToCamRequest(decision) {
+    if (camPendingQueue.length === 0) return;
+    const reqName = camPendingQueue.shift();
+
+    if (decision === 'accept') {
+        if (!camViewers.includes(reqName)) camViewers.push(reqName);
+        renderCamViewers();
+
+        if (currentViewerHost === me.name && !document.getElementById('viewerCamModal').classList.contains('hidden')) {
+            const statusBar = document.getElementById('viewerCamStatusBar');
+            const body = document.getElementById('viewerCamBody');
+            statusBar.textContent = `بث مباشر 4K • ${me.name}`;
+            statusBar.className = 'bg-emerald-600 text-white border-t border-emerald-700 px-3 py-2 text-center text-xs font-extrabold';
+            body.className = 'relative h-64 bg-slate-900 flex items-center justify-center p-0 overflow-hidden';
+            if (myCamStream) {
+                body.innerHTML = `
+                    <video id="remoteCamVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <span class="absolute top-2 right-2 bg-pink-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded shadow">4K • LIVE</span>`;
+                const rv = document.getElementById('remoteCamVideo');
+                if (rv) rv.srcObject = myCamStream;
+            } else {
+                body.innerHTML = `
+                    <img src="https://placehold.co/480x640/0f172a/ffffff?text=4K+LIVE+${encodeURIComponent(me.name)}" class="w-full h-full object-cover" alt="4K Live Stream">
+                    <span class="absolute top-2 right-2 bg-pink-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded shadow">4K • LIVE</span>`;
+            }
+        }
+        toast(`تم قبول مشاهدة ${reqName} ✅`);
+    } else if (decision === 'reject') {
+        if (currentViewerHost === me.name && !document.getElementById('viewerCamModal').classList.contains('hidden')) {
+            const statusBar = document.getElementById('viewerCamStatusBar');
+            const body = document.getElementById('viewerCamBody');
+            statusBar.textContent = 'تم رفض طلب المشاهدة';
+            statusBar.className = 'bg-rose-600 text-white border-t border-rose-700 px-3 py-2 text-center text-xs font-extrabold';
+            body.className = 'relative h-64 bg-white flex flex-col items-center justify-center p-4 text-center text-rose-500';
+            body.innerHTML = `<i class="fa-solid fa-video-slash text-4xl mb-2"></i><div class="font-extrabold text-sm">رفض ${me.name} عرض الكامرة</div>`;
+        }
+        toast(`تم رفض طلب مشاهدة ${reqName}`);
+    } else {
+        toast(`تم تجاهل طلب ${reqName}`);
+    }
+    renderCamRequestStrip();
+}
+
+function removeCamViewer(name) {
+    camViewers = camViewers.filter(v => v !== name);
+    renderCamViewers();
+    if (currentViewerHost === me.name) closeViewerCamModal();
+    toast(`تم إخراج ${name} من مشاهدة الكامرة`);
+}
+
+function renderCamViewers() {
+    const area = document.getElementById('camViewersArea');
+    const countEl = document.getElementById('camViewersCount');
+    if (countEl) countEl.textContent = camViewers.length;
+    if (!area) return;
+    if (camViewers.length === 0) {
+        area.innerHTML = `<span class="text-slate-400 text-sm font-bold">لا يوجد مشاهدون</span>`;
+    } else {
+        area.innerHTML = `<div class="w-full flex flex-wrap gap-1.5 justify-center">` + camViewers.map(v => `
+            <span class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold px-2 py-1 rounded-full flex items-center gap-1.5">
+                <i class="fa-solid fa-eye text-[10px]"></i>
+                <span>${v}</span>
+                <button type="button" onclick="removeCamViewer('${v.replace(/'/g,"\\'")}')" title="إخراج المشاهد" class="w-4 h-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center text-[10px] leading-none transition">×</button>
+            </span>
+        `).join('') + `</div>`;
+    }
+}
+
+function closeViewerCamModal() {
+    document.getElementById('viewerCamModal').classList.add('hidden');
+    document.getElementById('viewerCamBody').innerHTML = '';
+    currentViewerHost = null;
+}
+
+/* ---------------- ROOM BOTTOM OPTIONS POPUP (...) & SECURED TEMP PHOTO ---------------- */
+let activeTempMsgIdx = null;
+let tempCountdownTimer = null;
+
+function toggleRoomOptionsPopup(e) {
+    if (e) e.stopPropagation();
+    const popup = document.getElementById('roomOptionsPopup');
+    if (popup) popup.classList.toggle('hidden');
+}
+function closeRoomOptionsPopup() {
+    const popup = document.getElementById('roomOptionsPopup');
+    if (popup) popup.classList.add('hidden');
+}
+function optStartLiveCam() { closeRoomOptionsPopup(); toggleMyCamera(); }
+function optPickGalleryImage() { closeRoomOptionsPopup(); document.getElementById('galleryImageInput').click(); }
+function optCaptureInstantPhoto() { closeRoomOptionsPopup(); document.getElementById('instantCameraInput').click(); }
+function optSendTempPhoto() { closeRoomOptionsPopup(); document.getElementById('tempPhotoInput').click(); }
+function optSendGiftInChat() {
+    closeRoomOptionsPopup();
+    toast('🎁 تم إرسال هدية رائعة في الغرفة!');
+    announceAction(`أرسل ${me.name} هدية مميزة 🎁 للجميع`, 'إرسال هدية', 'الجميع');
+}
+
+function handlePublicImageSelected(ev, isTemp) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        if (isTemp) {
+            db.messages.push({
+                kind: 'temp_photo',
+                user: me.name,
+                icon: me.icon || selectedLoginIcon || '☕',
+                image: reader.result,
+                ttl: 10,
+                destroyed: false,
+                color: me.color || db.personalSettings.color,
+                time: timeStr(),
+                crown: me.royal ? '👑' : ''
+            });
+            toast('تم إرسال صورة مؤقتة مؤمنة (تدمير ذاتي) ⏱️');
+        } else {
+            db.messages.push({
+                kind: 'image',
+                user: me.name,
+                icon: me.icon || selectedLoginIcon || '☕',
+                image: reader.result,
+                color: me.color || db.personalSettings.color,
+                time: timeStr(),
+                crown: me.royal ? '👑' : ''
+            });
+            toast('تم إرسال الصورة في العام 🖼️');
+        }
+        saveDB();
+        renderChat();
+    };
+    reader.readAsDataURL(file);
+    ev.target.value = '';
+}
+
+function openTempPhotoViewer(msgIdx) {
+    const m = db.messages[msgIdx];
+    if (!m || m.destroyed || !m.image) return;
+    activeTempMsgIdx = msgIdx;
+
+    const viewer = document.getElementById('tempPhotoViewer');
+    const blackout = document.getElementById('tempPrivacyBlackout');
+    const imgEl = document.getElementById('tempViewerImg');
+    const timerEl = document.getElementById('tempViewerTimer');
+
+    blackout.classList.add('hidden');
+    imgEl.src = m.image;
+    let remaining = m.ttl || 10;
+    timerEl.textContent = `${remaining}s`;
+    viewer.classList.remove('hidden');
+
+    clearInterval(tempCountdownTimer);
+    tempCountdownTimer = setInterval(() => {
+        remaining--;
+        timerEl.textContent = `${Math.max(0, remaining)}s`;
+        if (remaining <= 0) closeTempPhotoViewer(true);
+    }, 1000);
+}
+
+function triggerPrivacyBlackout() {
+    if (activeTempMsgIdx === null) return;
+    document.getElementById('tempPrivacyBlackout').classList.remove('hidden');
+}
+
+function closeTempPhotoViewer(destroy) {
+    if (activeTempMsgIdx === null) return;
+    const idx = activeTempMsgIdx;
+    activeTempMsgIdx = null;
+    clearInterval(tempCountdownTimer);
+    document.getElementById('tempPhotoViewer').classList.add('hidden');
+    document.getElementById('tempPrivacyBlackout').classList.add('hidden');
+    document.getElementById('tempViewerImg').src = '';
+
+    if (destroy && db.messages[idx]) {
+        db.messages[idx].destroyed = true;
+        db.messages[idx].image = '';
+        saveDB();
+        renderChat();
+        toast('تم تدمير الصورة تلقائياً 🔒');
+    }
+}
+
+document.addEventListener('click', (e) => {
+    const popup = document.getElementById('roomOptionsPopup');
+    const btn = document.getElementById('roomOptionsBtn');
+    if (popup && !popup.classList.contains('hidden') && !popup.contains(e.target) && btn && !btn.contains(e.target)) {
+        popup.classList.add('hidden');
+    }
+});
+window.addEventListener('keydown', (e) => {
+    if (activeTempMsgIdx === null) return;
+    if (e.key === 'PrintScreen' || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's')) {
+        e.preventDefault();
+        triggerPrivacyBlackout();
+    }
+});
+window.addEventListener('blur', () => {
+    if (activeTempMsgIdx !== null) triggerPrivacyBlackout();
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && activeTempMsgIdx !== null) triggerPrivacyBlackout();
+});
+
+/* ---------------- INIT & SWIPE DRAWER ---------------- */
+function initSwipeDrawer() {
+    const room = document.getElementById('roomScreen');
+    if (!room) return;
+    let startX = null, startY = null;
+    const onStart = (x, y) => { startX = x; startY = y; };
+    const onEnd = (x, y) => {
+        if (startX === null || startY === null) return;
+        const dx = x - startX;
+        const dy = Math.abs(y - startY);
+        const drawer = document.getElementById('usersDrawer');
+        const isOpen = drawer && drawer.classList.contains('drawer-open');
+        if (dy < 60 && Math.abs(dx) > 55) {
+            if (!isOpen && dx > 0 && startX < 90) toggleUsersDrawer(true);
+            if (isOpen && dx < 0) toggleUsersDrawer(false);
+        }
+        startX = null; startY = null;
+    };
+    room.addEventListener('touchstart', (e) => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    room.addEventListener('touchend', (e) => { if (e.changedTouches.length === 1) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
+    room.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+    room.addEventListener('mouseup', (e) => onEnd(e.clientX, e.clientY));
+}
+
+window.onload = function () {
+    renderLobby();
+    initSwipeDrawer();
+    setInterval(() => {
+        if (!document.getElementById('roomScreen').classList.contains('hidden')) {
+            if (!db.mic.speaker || db.mic.openTime) {
+                updateMicPill();
+                return;
+            }
+            if (db.mic.secondsLeft > 0) db.mic.secondsLeft--;
+            else passMicToNext(true);
+            updateMicPill();
+        }
+    }, 1000);
+};
+</script>
+</body>
+</html>
